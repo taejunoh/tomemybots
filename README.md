@@ -1,12 +1,14 @@
-# CrewRoot
+# ToMeMyBots
 
-**One idea. An entire team.**
+**Your idea. One call away.**
 
-Give an idea to one Founder Interface. A coordinated AI team turns it into an implementation, independently reviews and tests it, and brings back the evidence and Product's acceptance decision.
+An open-source starter kit for building your own AI organization.
 
-CrewRoot gives founders one place to set direction and make decisions while Product and Engineering own the work. It runs in OpenBot with an existing eligible AI subscription. One eligible subscription can cover all ten roles. Paid API routing is optional and off by default.
+Start by sharing your goal with your Founder Interface in a direct chat. The team coordinates the implementation, reviews and tests it independently, and brings back the evidence and Product’s acceptance decision.
 
-**[Start with Quick Start](QUICKSTART.md).** Give your OpenBot agent the pinned GitHub release URL. The agent stages and verifies the kit, then presents a plan for your approval. The isolated lab validated URL acquisition against a local fixture. Verification against the official release is pending publication. Manual ZIP setup is the validated fallback. Guided Bootstrap asks zero to three essential questions based on what it already knows. A deterministic Python planner uses the Standard blueprint and environment facts to propose roles, routes, permissions and setup steps. Review the plan before authorizing any installation.
+ToMeMyBots gives founders one place to set direction and make decisions while Product and Engineering own the work. It runs in OpenBot with an existing eligible AI subscription. One eligible subscription can cover all ten roles. Paid API routing is optional and off by default.
+
+**[Start with Quick Start](QUICKSTART.md).** Once the official release assets are live, give your OpenBot agent the pinned GitHub release URL. The agent stages and verifies the kit, then presents a plan for your approval. The earlier kit’s acquisition and manual setup were exercised in the lab. The official ToMeMyBots release download still needs verification after publication. Guided Bootstrap asks zero to three essential questions based on what it already knows. A deterministic Python planner uses the Standard blueprint and environment facts to propose roles, routes, permissions and setup steps. Review the plan before authorizing any installation.
 
 **[Read the Founder Guide](docs/FOUNDER-GUIDE.md)** after setup to plan work, make decisions, and review verified results.
 
@@ -49,10 +51,10 @@ Three reusable skills support that workflow. [Founder routing](skills/founder-ro
 
 ## What was tested
 
-In a clean-room trial under a separate macOS user, CrewRoot used one existing eligible Codex subscription. Setup asked two questions, reused the bootstrap agent, added nine specialists, and registered three skills. The synthetic CLI exercise passed four cases, failed the deliberate negative control, then passed all four again. The technical verdicts and Product acceptance reached the original chat. **9 minutes 2 seconds** elapsed from the first offline check to final verification of that synthetic delivery. Installation time was unrecorded.
+A clean-room trial of the earlier kit under a separate macOS user used one existing eligible Codex subscription. Setup asked two questions, reused the bootstrap agent, added nine specialists, and registered three skills. The synthetic CLI exercise passed four cases, failed the deliberate negative control, then passed all four again. The technical verdicts and Product acceptance reached the original chat. **9 minutes 2 seconds** elapsed from the first offline check to final verification of that synthetic delivery. Installation time was unrecorded.
 
 The targeted URL trial reached read-only planning in **2 minutes 27 seconds**. The lab used a local release fixture and stopped before provisioning. A separate walkthrough in the existing lab verified manual continuation in the original chat and placement of Product under Product and Delivery under Engineering. Browser behavior, other providers and platforms, automatic skill selection, autonomous recovery, and provider billing remain unverified. [Release notes and limits](RELEASE-NOTES.md)
 
 [Operating guide](OPERATING-GUIDE.md) · [Security and privacy](SECURITY.md) · [Attribution](REFERENCES.md) · [MIT license](LICENSE)
 
-Maintained by Taejun Oh. Use [GitHub Issues](https://github.com/taejunoh/crewroot/issues) for public questions and bug reports.
+Maintained by Taejun Oh. Use [GitHub Issues](https://github.com/taejunoh/tomemybots/issues) for public questions and bug reports.

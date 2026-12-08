@@ -1,11 +1,11 @@
 # Attribution and references
 
-CrewRoot's planner, blueprint, example scenarios, three skills, and guides were developed for this kit. The design draws on an earlier internal engineering trial. It uses the Agent Skills format and documents OpenBot operations. No OpenBot code or assets, provider runtime, or external skill is bundled.
+ToMeMyBots's planner, blueprint, example scenarios, three skills, and guides were developed for this kit. The design draws on an earlier internal engineering trial. It uses the Agent Skills format and documents OpenBot operations. No OpenBot code or assets, provider runtime, or external skill is bundled.
 
 - OpenBot is the separate platform used for live installation. OpenBot 0.83.0 is licensed under PolyForm Noncommercial 1.0.0. Review the terms for the version and use case you choose, including commercial-use requirements. [OpenBot license](https://github.com/nightly-labs/openbot/blob/v0.83.0/LICENSE) · [Upstream notices](https://github.com/nightly-labs/openbot/blob/v0.83.0/NOTICE) · [OpenBot terms](https://openbot.run/terms)
 - Codex is a separate runtime and service. Use an eligible subscription and follow its applicable terms. [OpenAI terms](https://openai.com/policies/terms-of-use/)
 - Agent Skills defines the skill folder and frontmatter format. [Specification](https://agentskills.io/specification)
 - The Grok Bot guides informed the specialist roles and handoffs. [Grok Bot guides](https://grok.com/guides/bot)
-- Lauren Tan's published practice of observing and correcting agent work before capturing it as a reusable skill informed the workflow. Her pstack project informed the emphasis on repeatable verification. These are design references. CrewRoot's skills and implementation were written for this kit. [Lauren Tan on Behind the Craft](https://www.youtube.com/watch?v=xZ5TEaleUdg&t=2369s) · [pstack at the reviewed revision](https://github.com/cursor/plugins/tree/4d765844c6c93c170ea776e338068c78f9d56030/pstack)
+- Lauren Tan's published practice of observing and correcting agent work before capturing it as a reusable skill informed the workflow. Her pstack project informed the emphasis on repeatable verification. These are design references. ToMeMyBots's skills and implementation were written for this kit. [Lauren Tan on Behind the Craft](https://www.youtube.com/watch?v=xZ5TEaleUdg&t=2369s) · [pstack at the reviewed revision](https://github.com/cursor/plugins/tree/4d765844c6c93c170ea776e338068c78f9d56030/pstack)
 
-CrewRoot is an independent project. The [MIT license](LICENSE) covers CrewRoot's original materials. OpenBot licensing governs OpenBot use, including commercial-use rights. Provider terms govern the connected subscription or runtime.
+ToMeMyBots is an independent project. The [MIT license](LICENSE) covers ToMeMyBots's original materials. OpenBot licensing governs OpenBot use, including commercial-use rights. Provider terms govern the connected subscription or runtime.

@@ -1,4 +1,4 @@
-# CrewRoot Founder Guide
+# ToMeMyBots Founder Guide
 
 After [setup and verification](../QUICKSTART.md#review-approve-and-verify), open a direct chat in OpenBot with the agent assigned as your Founder Interface during setup. Describe one outcome you want. For example, “Find out why new volunteers abandon sign-up. Review the current flow and bring me the three biggest problems. Keep this read-only.”
 
@@ -96,7 +96,7 @@ The read-only assessment helps the team preserve working behavior. A roadmap can
 
 ## Managing multiple projects
 
-One Standard team can use its existing Product and Delivery channels for several initiatives where the approved workspaces and tools permit it. CrewRoot defines role responsibilities, assignment checkpoints, and coordination rules. The following practices are manual. CrewRoot v0.1.0 does not provide an automatic portfolio tracker, scheduler, or enforced project isolation.
+One Standard team can use its existing Product and Delivery channels for several initiatives where the approved workspaces and tools permit it. ToMeMyBots defines role responsibilities, assignment checkpoints, and coordination rules. The following practices are manual. ToMeMyBots v0.1.0 does not provide an automatic portfolio tracker, scheduler, or enforced project isolation.
 
 - Give each initiative a project name, named repository, approved workspace, and assignment reference. Start a separate direct conversation when it helps keep context distinct. Resume each assignment in its original conversation where possible.
 - Set requirements and approval scope per project. Ask a delivery owner to record the repository, branch or working copy, permitted writes, owner, and current candidate. Check actual access in OpenBot if you need project separation. A project name or channel does not change permissions.
@@ -142,7 +142,7 @@ After several assignments, compare where time and attention went with what the w
 - If hard tasks stall or routine ones consume excessive quota, compare the work and verification outcomes under eligible models and reasoning effort where supported. Use the smallest approved route that meets the assignment and evidence needs. Review contention for provider quota and shared test resources before increasing capacity.
 - If defects recur, separate missing context, unclear success criteria, implementation mistakes, and weak verification. Reproduce the issue and add an acceptance check that would catch it. When tools or access are the actual blocker, review the narrow permission needed for a specific task.
 
-Changes to your own organization apply to your installed team. To propose a change to CrewRoot itself, prepare a minimal example with the kit version, expected and observed behavior, and redacted evidence. Follow the [project’s support and security guidance](../SECURITY.md) when its reporting channels are available. [What this version has exercised](../RELEASE-NOTES.md)
+Changes to your own organization apply to your installed team. To propose a change to ToMeMyBots itself, prepare a minimal example with the kit version, expected and observed behavior, and redacted evidence. Follow the [project’s support and security guidance](../SECURITY.md) when its reporting channels are available. [What this version has exercised](../RELEASE-NOTES.md)
 
 ## Founder quick reference
 

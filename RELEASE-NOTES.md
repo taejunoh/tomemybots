@@ -1,6 +1,12 @@
-# CrewRoot v0.1.0
+# ToMeMyBots v0.1.0
 
 This release includes the Standard ten-role blueprint, Guided Bootstrap, the deterministic planner and manual fallback, three reusable skills, and the synthetic status-tally CLI exercise. Product and Delivery are the two working channels.
+
+## Source and install kit
+
+The repository source includes the Founder Guide and its navigation links. The custom `tomemybots-0.1.0.zip` install kit omits the Founder Guide and contains the 17 files listed in [Quick Start](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). GitHub’s generated source archives contain the repository tree. Use the custom install kit and its matching `tomemybots-0.1.0.zip.sha256` for Guided Bootstrap.
+
+The results below describe earlier kits tested under the former CrewRoot name. They establish the scope of the previous lab work. The ToMeMyBots package, its hosted acquisition path, and any resulting live setup require their own evidence.
 
 ## Clean-room installation and delivery
 
@@ -18,14 +24,14 @@ This walkthrough covered placement and manual same-conversation continuation in 
 
 ## Targeted URL acquisition
 
-In the isolated macOS lab, OpenBot 0.85.0 and Python 3.9.6 were reported. The lab staged the earlier editorial v0.1.0 ZIP over loopback, matched its pinned SHA-256, verified exactly 17 regular files, and read both setup guides. Six controls rejected a missing asset, a bad checksum, an unsafe path, a symlink, an unexpected file, and an occupied destination. No rejected case extracted files or ran bundled code. The collision preserved the existing file.
+In the isolated macOS lab, OpenBot 0.85.0 and Python 3.9.6 were reported. The lab staged the earlier editorial v0.1.0 ZIP using a local fixture, matched its pinned SHA-256, verified exactly 17 regular files, and read both setup guides. Six controls rejected a missing asset, a bad checksum, an unsafe path, a symlink, an unexpected file, and an occupied destination. No rejected case extracted files or ran bundled code. The collision preserved the existing file.
 
 The example plan reached `ready-for-user-review`. The actual environment plan was blocked on existing resources and identity confirmation. Both retained `installation_authorized: false`. The Founder reported that same-chat checkpoint reuse skipped another download, extraction, and planner run. The initial exercise took approximately 147.223 seconds (2 minutes 27 seconds) through read-only planning. It made no organization or settings changes. Full installation duration remains unmeasured. Local Scripts settings, the exact Codex runtime, channel memory settings, and provider billing were unavailable for independent verification.
 
-An earlier authoring-shell test separately acquired a public GitHub release asset from another project without credentials. Acquisition from the official CrewRoot release remains pending until its GitHub assets are live. The URL path is the intended Quick Start. Manual ZIP Guided Bootstrap remains the validated fallback, and manifest-derived manual setup remains the recovery path. [Quick Start](QUICKSTART.md)
+An earlier authoring-shell test separately acquired a public GitHub release asset from another project without credentials. Acquisition from the official ToMeMyBots release remains pending until its GitHub assets are live. The URL path is the intended Quick Start. Manual ZIP Guided Bootstrap remains the validated fallback, and manifest-derived manual setup remains the recovery path. [Quick Start](QUICKSTART.md)
 
 ## Compatibility and scope
 
 - The release baseline is the recorded macOS, OpenBot and Codex subscription setup. The URL trial adds targeted OpenBot 0.85.0 evidence only. Other operating systems and providers remain untested. The supported planner baseline remains Python 3.11 or later. The laboratory spot check on Python 3.9.6 did not cover the compatibility suite.
 - Browser behavior, general automatic skill selection, fully autonomous recovery and the desktop placement fallback were outside the recorded targeted walkthrough.
-- Native Transfer, additional organization profiles and CrewRoot-managed updates are outside v0.1.0. Paid API routing is optional and disabled by default.
+- Native Transfer, additional organization profiles and ToMeMyBots-managed updates are outside v0.1.0. Paid API routing is optional and disabled by default.
