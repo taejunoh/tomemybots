@@ -21,7 +21,7 @@ https://github.com/taejunoh/tomemybots/releases/tag/v0.1.0
 Follow the tagged Quick Start's acquisition instructions. Download the official ZIP and matching SHA-256 file into your approved workspace. Verify the checksum and archive contents before extracting into a new folder. Read README.md and follow BOOTSTRAP.md. Use my eligible subscription, ask only essential questions, and show me the installation plan for approval before provisioning.
 ```
 
-The official v0.1.0 assets are live. Anonymous download, checksum verification, safe extraction, and offline planner checks passed on the published ZIP. The official URL walkthrough inside OpenBot remains pending. If the release or the shell is unavailable, permissions prevent a required check, or verification fails, stop acquisition and use the [manual ZIP fallback](#manual-zip-fallback) with a verified copy.
+The [official v0.1.0 OpenBot smoke test](RELEASE-NOTES.md#official-v010-openbot-smoke-test) verified anonymous HTTPS acquisition, the checksum, all 17 package files, and read-only planning in 4 minutes 11 seconds. The actual environment plan correctly blocked on existing name collisions and a separate Founder Interface identity check. No provisioning was authorized or performed. If the release or the shell is unavailable, permissions prevent a required check, or verification fails, stop acquisition and use the [manual ZIP fallback](#manual-zip-fallback) with a verified copy.
 
 ### Acquisition instructions for the bootstrap agent
 
