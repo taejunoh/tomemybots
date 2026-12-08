@@ -8,7 +8,7 @@ Start by sharing your goal with your Founder Interface in a direct chat. The tea
 
 ToMeMyBots gives founders one place to set direction and make decisions while Product and Engineering own the work. It runs in OpenBot with an existing eligible AI subscription. One eligible subscription can cover all ten roles. Paid API routing is optional and off by default.
 
-**[Start with Quick Start](QUICKSTART.md).** Once the official release assets are live, give your OpenBot agent the pinned GitHub release URL. The agent stages and verifies the kit, then presents a plan for your approval. The earlier kit’s acquisition and manual setup were exercised in the lab. The official ToMeMyBots release download still needs verification after publication. Guided Bootstrap asks zero to three essential questions based on what it already knows. A deterministic Python planner uses the Standard blueprint and environment facts to propose roles, routes, permissions and setup steps. Review the plan before authorizing any installation.
+**[Start with Quick Start](QUICKSTART.md).** Give your OpenBot agent the pinned GitHub release URL. Ask it to stage and verify the kit, then present a plan for your approval. Anonymous download and offline planning passed for the published v0.1.0 ZIP. The official URL walkthrough inside OpenBot remains pending. Guided Bootstrap asks zero to three essential questions based on what it already knows. A deterministic Python planner uses the Standard blueprint and environment facts to propose roles, routes, permissions and setup steps. Review the plan before authorizing any installation.
 
 **[Read the Founder Guide](docs/FOUNDER-GUIDE.md)** after setup to plan work, make decisions, and review verified results.
 

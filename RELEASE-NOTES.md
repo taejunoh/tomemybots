@@ -28,7 +28,7 @@ In the isolated macOS lab, OpenBot 0.85.0 and Python 3.9.6 were reported. The la
 
 The example plan reached `ready-for-user-review`. The actual environment plan was blocked on existing resources and identity confirmation. Both retained `installation_authorized: false`. The Founder reported that same-chat checkpoint reuse skipped another download, extraction, and planner run. The initial exercise took approximately 147.223 seconds (2 minutes 27 seconds) through read-only planning. It made no organization or settings changes. Full installation duration remains unmeasured. Local Scripts settings, the exact Codex runtime, channel memory settings, and provider billing were unavailable for independent verification.
 
-An earlier authoring-shell test separately acquired a public GitHub release asset from another project without credentials. Acquisition from the official ToMeMyBots release remains pending until its GitHub assets are live. The URL path is the intended Quick Start. Manual ZIP Guided Bootstrap remains the validated fallback, and manifest-derived manual setup remains the recovery path. [Quick Start](QUICKSTART.md)
+After publication, the official v0.1.0 ZIP and checksum downloaded anonymously and matched the approved files. All 24 planner tests and three scenario checks passed on the downloaded ZIP. The official URL walkthrough inside OpenBot remains pending. Manual ZIP Guided Bootstrap remains the validated fallback, and manifest-derived manual setup remains the recovery path. [Quick Start](QUICKSTART.md)
 
 ## Compatibility and scope
 
