@@ -1,0 +1,36 @@
+{
+  "namespace": "Example Workshop",
+  "objective": "Deliver and independently verify a small synthetic engineering change.",
+  "routes": [
+    {
+      "provider": "fixture-provider",
+      "model": "fixture-generalist",
+      "effort_options": [
+        "low",
+        "medium"
+      ],
+      "capabilities": [
+        "coordination",
+        "analysis",
+        "code",
+        "design",
+        "runtime",
+        "review",
+        "verification"
+      ],
+      "eligible": true,
+      "no_additional_spend": true
+    }
+  ],
+  "inventory": [
+    {
+      "kind": "agent",
+      "name": "Example Workshop - Founder Interface"
+    },
+    {
+      "kind": "channel",
+      "name": "example_workshop-delivery"
+    }
+  ],
+  "reuse_founder_interface": true
+}

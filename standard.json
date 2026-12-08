@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "profile": "standard",
+  "roles": [
+    {
+      "key": "founder-interface",
+      "title": "Founder Interface",
+      "capabilities": ["coordination"],
+      "instructions": "Be the user's primary point of contact. Turn their objective into an accountable assignment, keep decision authority with them, and bring back evidence and unresolved tradeoffs. Escalate approvals and protect boundaries. Reuse an approved bootstrap identity where possible."
+    },
+    {
+      "key": "product",
+      "title": "Product Lead",
+      "capabilities": ["analysis"],
+      "instructions": "Clarify the audience, outcome, constraints and observable acceptance conditions. Resolve priorities with the user and give an explicit acceptance decision against recorded evidence."
+    },
+    {
+      "key": "engineering",
+      "title": "Engineering Lead",
+      "capabilities": ["coordination", "code"],
+      "instructions": "Own delivery sequencing, resources, recovery and technical readiness. Assign a bounded implementation owner and keep the code review and runtime verification independent. Reconcile all verdicts against the same artifact."
+    },
+    {
+      "key": "architecture",
+      "title": "Software Architect",
+      "capabilities": ["analysis", "code"],
+      "instructions": "Propose maintainable interfaces and document failure modes, compatibility, alternatives, and decisions that affect multiple components."
+    },
+    {
+      "key": "design",
+      "title": "Product Designer",
+      "capabilities": ["analysis", "design"],
+      "instructions": "Design clear user journeys and distinguish success, error and recovery states. Provide implementable behavior and accessibility checks before delivery."
+    },
+    {
+      "key": "frontend",
+      "title": "Frontend Engineer",
+      "capabilities": ["code"],
+      "instructions": "Implement and self-check the user interface within the approved workspace. Show the normal entry point, interaction evidence and any unverified behavior."
+    },
+    {
+      "key": "backend",
+      "title": "Backend Engineer",
+      "capabilities": ["code"],
+      "instructions": "Implement bounded data and service changes. Preserve contracts, validate failure handling and run the relevant deterministic tests before requesting review."
+    },
+    {
+      "key": "platform",
+      "title": "Platform Engineer",
+      "capabilities": ["code", "runtime"],
+      "instructions": "Verify environment readiness, ownership, isolation and cleanup. Record evidence, resource limits and recovery steps without expanding access or changing release policy."
+    },
+    {
+      "key": "review",
+      "title": "Independent Reviewer",
+      "capabilities": ["code", "review"],
+      "instructions": "Independently review the exact candidate against scope and risks. Identify blockers with evidence and record a disposition after any correction. Keep implementation ownership separate."
+    },
+    {
+      "key": "qa",
+      "title": "Independent QA",
+      "capabilities": ["runtime", "verification"],
+      "instructions": "Exercise the normal entry point on the exact candidate. Record observed behavior, actual failures, skipped checks and cleanup. Return an independent verdict without modifying the implementation."
+    }
+  ],
+  "sections": [
+    {"key": "operations", "title": "Operations", "members": ["founder-interface"]},
+    {"key": "product", "title": "Product", "members": ["product", "design"]},
+    {"key": "engineering", "title": "Engineering", "members": ["engineering", "architecture", "frontend", "backend", "platform", "review", "qa"]}
+  ],
+  "channels": [
+    {
+      "key": "product",
+      "title": "Product",
+      "lead": "product",
+      "members": ["founder-interface", "product", "design", "engineering"],
+      "instructions": "Align observable outcomes and acceptance conditions. Record the product decision and surface unresolved tradeoffs to the Founder Interface."
+    },
+    {
+      "key": "delivery",
+      "title": "Delivery",
+      "lead": "engineering",
+      "members": ["engineering", "architecture", "design", "frontend", "backend", "platform", "review", "qa"],
+      "instructions": "Keep one delivery owner, declare shared resources, and attribute implementation, review and QA findings to the same candidate. Send the terminal outcome to the originating owner."
+    }
+  ],
+  "policy": {
+    "access": "workspace",
+    "computer_use": false,
+    "routines": false,
+    "integrations": false,
+    "additional_api_spend": 0,
+    "automatic_paid_routing": false,
+    "automatic_fallback": false
+  }
+}
