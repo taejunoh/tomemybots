@@ -1,0 +1,4 @@
+# Preserve Git patch context markers and byte-exact release hashes.
+patches/*.patch -text whitespace=-blank-at-eol
+LICENSE -text
+NOTICE -text

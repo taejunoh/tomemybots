@@ -1,8 +1,29 @@
-# ToMeMyBots v0.2.1 — Optional RepoFinch discovery
+# ToMeMyBots release notes
+
+## ToMeMyBots v0.3.0 — Standard and Enhanced
+
+Use the GitHub downloads after publication. For local review, run the [offline planner](README.md#preview-a-plan-offline).
+
+| Package | Archive | Matching checksum |
+| --- | --- | --- |
+| Standard | `tomemybots-0.3.0.zip` | `tomemybots-0.3.0.zip.sha256` |
+| Enhanced add-on | `tomemybots-enhanced-0.3.0.zip` | `tomemybots-enhanced-0.3.0.zip.sha256` |
+
+Start with the [29-file Standard kit](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). It includes the three README graphics and leaves OpenBot untouched. The [Enhanced add-on](https://github.com/taejunoh/tomemybots/blob/v0.3.0/enhancements/openbot/README.md) is a separate patch bundle for OpenBot v0.92.0 under PolyForm Noncommercial 1.0.0. Read its license and build instructions before use. Keep official sign-in and required approvals in place.
+
+The Standard blueprint and three core skills now describe how to respect private requests, limit each handoff to one project and resume work without sending the same task twice. A progress message leaves required checks open. The [operating guide](OPERATING-GUIDE.md#continue-without-duplicating-work) includes a sample handoff and a recovery table.
+
+### Upgrade an existing team
+
+Keep your agent identities, workspaces and permissions. Compare the Founder Interface, Engineering Lead, Independent QA and Delivery channel instructions in [standard.json](standard.json) with the installed versions. Review the three [core skills](OPERATING-GUIDE.md#native-skills) from the same revision. Apply only approved differences and read back the saved revisions. Preserve local edits and record the previous instructions for rollback.
+
+Standard installs no runtime patch. Routines remain disabled by default. Neither package guarantees background recovery. The published v0.2.1 ZIP and its checksum are unchanged.
+
+## Historical release · ToMeMyBots v0.2.1 — Optional RepoFinch discovery
 
 The [official kit](https://github.com/taejunoh/tomemybots/releases/tag/v0.2.1) includes the skill, its Python helper, offline tests and [single-agent installation guide](optional/README.md). The helper fetches the public catalog and filters locally. It returns up to three GitHub repositories and never installs the candidates.
 
-Download `tomemybots-0.2.1.zip` with `tomemybots-0.2.1.zip.sha256`. Verify the [26-file manifest](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent) before extraction.
+Download `tomemybots-0.2.1.zip` with `tomemybots-0.2.1.zip.sha256`. Verify the [26-file manifest](https://github.com/taejunoh/tomemybots/blob/v0.2.1/QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent) before extraction.
 
 ## Upgrading from v0.2.0
 
@@ -14,7 +35,7 @@ The release ZIP passed 33 planner tests and 12 offline discovery tests on each o
 
 ### Isolated backend test
 
-After release, a test harness used the checksum-verified v0.2.1 ZIP and the [Codex example plan](scenarios/codex.json) with an empty database and a separate workspace. It called [OpenBot 0.92.0](https://github.com/nightly-labs/openbot/tree/v0.92.0) backend modules directly under Node.js 24. The harness reopened the database after each installation stage and checked all ten agents.
+After release, a test harness used the checksum-verified v0.2.1 ZIP and the [Codex example plan](scenarios/codex.json) with an empty database and a separate workspace. It called [OpenBot 0.92.0](https://github.com/openbot-hub/openbot/tree/v0.92.0) backend modules directly under Node.js 24. The harness reopened the database after each installation stage and checked all ten agents.
 
 - **Team setup.** All 10 agent profiles retained their instructions, model settings and workspace restrictions. The 3 sections and 2 channels retained their assignments. Product appeared under Product and Delivery under Engineering, with the expected members and leads.
 - **Core skills.** Each of the three core skills was installed at revision 1 on its assigned roles. RepoFinch was absent from every agent’s installed skills and chat skill list.

@@ -1,0 +1,26 @@
+{
+  "patches": {
+    "patches/01-runtime.patch": "8c7ec476f58687f7c0b4dfe9291542544430b64cf504848ad7e772f7c6e4524a",
+    "patches/02-tests.patch": "f00f07aa061a474847ddc7fc55fbf8f67712e6db15882d7adc4c68fc8558e2ed"
+  },
+  "patched": {
+    "src/backend/agent-service.ts": "8264c297bb6d968cff0fbb4e0bc7cb6bec219c6d7172f370adbde064e3ad3ec3",
+    "src/backend/agent/attention-registry.ts": "022140ee4b8e426bf25ca1176e3926da1c0ce344402bb9c4de3e07cc8f09fa16",
+    "src/backend/agent/chat-finish-scope.ts": "4daafbc28d433a1e92b0093ef476a14defdb2320e4284c7d13ab7bdfdc6a1940",
+    "src/backend/agent/delivery-content.ts": "f992e6a0a672740b449f4a7b7bb2548c23c05151f094ca35bdf911980d89e5ea",
+    "src/backend/agent/drain-scheduler.ts": "5e32c05b02c39a6567862a957863c3200bf424b8389eef89463e565863539b12",
+    "src/backend/agent/finish-check.ts": "a5ddf122362f01aaf453d75195c386592fcc1eadf0dba7c7231522a5bdaff550",
+    "src/backend/agent/finish-scope.ts": "f77c1c9c32b2d8e5c0368cba092d21eb2a05099e0f259d88eab4357266c963d1",
+    "src/backend/agent/openbot-tool-router.ts": "8caaecb876c3873431e85717c1833f31a9b412b65c44c35cd878e26961ba5552",
+    "src/backend/agent/plan-continuation.ts": "a9458733c0a6f51c0dde5f4624612ee57e558d25951f8ec6f98ba9c5e5755ef9",
+    "src/backend/agent/project-handoff-scope.ts": "01c3e45b363523d74bd340dc9ff9585d791e929f5743229e3255a9ca8411cdaf",
+    "src/backend/agent/turn-lifecycle.ts": "baabd4004bf5b964c235aa1b6f5e2453cea9c4144ca60ab83c7f85db51cdd7db",
+    "src/backend/mailbox-store.ts": "133e39540b42a270d13227273cc97f505a5dd0afee80ea307d8f3561632afeca",
+    "src/main/application-services.ts": "00e0286b7453e6aebfbdde4b07d5fe9c8e0090a6de94ce770b89753f1b0b3340",
+    "scripts/plan-continuation-e2e.ts": "e3b40a5c64c1fa723919364067bf6764b92a45c7bee09d77852b28ebec21c672",
+    "scripts/tomemybots-delegation.ts": "f516ab71e325cd7014de211f2954a4a56fe92faaf320855cb8ccf067537cdef2",
+    "scripts/tomemybots-guard.ts": "f7224bd6054359146c5b8d5848a1f9a26ad56d2e06ef8b4f1bba97460e3c78e3",
+    "scripts/tomemybots-negative.ts": "bf79312d561ca513419b3e7d505e34ca16d284bb45e55e57296ecc98c37f071a",
+    "scripts/tomemybots-welcome.ts": "0dc780834078e7e8ee6a68e8b2f2f2b6958b36c0764317d6645d98ec63263129"
+  }
+}

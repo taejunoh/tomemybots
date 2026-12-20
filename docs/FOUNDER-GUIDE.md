@@ -102,7 +102,7 @@ The read-only assessment helps the team preserve working behavior. A roadmap can
 
 ## Managing multiple projects
 
-One Standard team can use its existing Product and Delivery channels for several initiatives where the approved workspaces and tools permit it. ToMeMyBots defines role responsibilities, assignment checkpoints, and coordination rules. The following practices are manual. ToMeMyBots v0.2.0 does not provide an automatic portfolio tracker, scheduler, or enforced project isolation.
+One Standard team can use its existing Product and Delivery channels for several initiatives where the approved workspaces and tools permit it. ToMeMyBots defines role responsibilities, assignment checkpoints, and coordination rules. The following practices are manual. ToMeMyBots Standard v0.3.0 does not provide an automatic portfolio tracker, scheduler, or enforced project isolation.
 
 - Give each initiative a project name, named repository, approved workspace, and assignment reference. Start a separate direct conversation when it helps keep context distinct. Resume each assignment in its original conversation where possible.
 - Set requirements and approval scope per project. Ask a delivery owner to record the repository, branch or working copy, permitted writes, owner, and current candidate. Check actual access in OpenBot if you need project separation. A project name or channel does not change permissions.
@@ -110,6 +110,8 @@ One Standard team can use its existing Product and Delivery channels for several
 - Name limited resources such as a shared test database, simulator, or provider quota. Owners should coordinate scheduling and escalate when two important deadlines, spending limits, or permission needs conflict. A useful escalation explains which work can move and what each choice costs or delays.
 
 ## Delegation and approval
+
+State the project and the sharing boundary in the same request. “Review the cart in this workspace. You may ask QA to check the local fixture. Keep customer records and deployment out of scope.” For a private review, say “Keep this in our direct chat. Work alone and do not forward or summarize it.” Keep unrelated projects in separate requests. These instructions guide the team. They cannot enforce access controls.
 
 Within an approved assignment, let the team break down work, select specialists, coordinate handoffs, choose routine implementation details, prepare tests, and make non-destructive corrections. Scope an approval to the project, desired outcome, work location, and any limits that matter. Give the team room to choose how it delivers within that boundary.
 
@@ -137,7 +139,7 @@ When a conversation ends unexpectedly, a provider limit is reached, a handoff go
 
 If provider usage is exhausted, preserve or recover the checkpoint when access is available. Resume after the limit lifts or evaluate an eligible alternative within your approved settings. Automatic fallback and paid routing are disabled by default. Use the [manual routing and recovery rules](../OPERATING-GUIDE.md#continue-without-duplicating-work) for a single affected step. The [model presets](../QUICKSTART.md#model-presets) describe setup choices. If a report says “complete” without evidence, ask which candidate was verified and which checks ran. Reconcile missing handoffs and run the missing checks within the existing authorization. Reconfirm scope if access, project state, or the approval changed.
 
-A lab walkthrough exercised manual same-conversation continuation for setup and channel placement. Automatic recovery from interruptions remains unverified. For installation problems, use the [Quick Start recovery and readback](../QUICKSTART.md#manifest-derived-manual-recovery-and-readback). For assignments, follow the checkpoint and handoff procedures in [Founder routing](../skills/founder-routing/SKILL.md) and [Engineering delivery](../skills/engineering-delivery/SKILL.md). [Release notes and verification limits](../RELEASE-NOTES.md)
+An earlier lab walkthrough exercised manual same-conversation continuation for setup and channel placement. Neither v0.3.0 package guarantees automatic recovery. See the [separate runtime trial](../OPERATING-GUIDE.md#automatic-quoting-and-recovery) for the conditions that allowed a worker to return a result unattended. For installation problems, use the [Quick Start recovery and readback](../QUICKSTART.md#manifest-derived-manual-recovery-and-readback). For assignments, follow the checkpoint and handoff procedures in [Founder routing](../skills/founder-routing/SKILL.md) and [Engineering delivery](../skills/engineering-delivery/SKILL.md). [Release notes and verification limits](../RELEASE-NOTES.md)
 
 ## Improving your organization
 

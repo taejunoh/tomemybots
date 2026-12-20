@@ -1,6 +1,6 @@
 # Optional skill · RepoFinch discovery
 
-Use [repofinch-skill-discovery](repofinch-skill-discovery/SKILL.md) to shortlist up to three repositories when someone asks for skill recommendations or an existing workflow has a recurring gap. The standard blueprint, planner, three core skills and installation procedure are unchanged. The v0.2.1 ZIP includes the add-on. Registration is opt-in.
+Use [repofinch-skill-discovery](repofinch-skill-discovery/SKILL.md) to shortlist up to three repositories when someone asks for skill recommendations or an existing workflow has a recurring gap. The v0.3.0 Standard ZIP includes this add-on. Registration is opt-in and requires no Enhanced patches.
 
 ## Try it before installation
 

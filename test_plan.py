@@ -282,6 +282,26 @@ class AuthorityTests(unittest.TestCase):
                 self.assertEqual(action["state"], state)
                 self.assertTrue(action["approval"] and action["manual_fallback"] and action["verify"])
 
+    def test_updated_handoff_instructions_change_only_text_and_manifest_digest(self):
+        manifest = copy.deepcopy(MANIFEST)
+        expected = build_plan(MANIFEST, example("hybrid"))
+        updates = {}
+        for kind, entries, keys in (("agent", manifest["roles"], {"founder-interface", "engineering", "qa"}),
+                                    ("channel", manifest["channels"], {"delivery"})):
+            for entry in entries:
+                if entry["key"] in keys:
+                    entry["instructions"] += f"\nCheckpoint for {entry['key']}."
+                    updates[kind, entry["key"]] = entry["instructions"]
+        self.assertEqual(len(updates), 4)
+        for action in expected["actions"]:
+            identity = action["kind"], action["key"]
+            if identity in updates:
+                action["instructions"] = updates.pop(identity)
+        self.assertFalse(updates)
+        actual = build_plan(manifest, example("hybrid"))
+        self.assertNotEqual(actual["manifest"].pop("sha256"), expected["manifest"].pop("sha256"))
+        self.assertEqual(actual, expected)
+
     def test_actions_repeat_the_manifest_definitions(self):
         output = result()
         for role in MANIFEST["roles"]:
