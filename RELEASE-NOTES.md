@@ -10,7 +10,19 @@ The three core skills, blueprint and planner are unchanged. Existing teams can k
 
 ## Verification scope
 
-The release checks cover 33 planner tests and 12 offline discovery tests on Python 3.11, 3.14 and 3.15, seven planner scenarios and a separate live catalog query. A fresh OpenBot installation and candidate repository execution are outside these checks.
+The release ZIP passed 33 planner tests and 12 offline discovery tests on each of Python 3.11, 3.14 and 3.15. Five planner scenarios produced reviewable plans. Unknown inventory and name collisions triggered the expected blockers. A separate live catalog query also succeeded.
+
+### Isolated backend test
+
+After release, a test harness used the checksum-verified v0.2.1 ZIP and the [Codex example plan](scenarios/codex.json) with an empty database and a separate workspace. It called [OpenBot 0.92.0](https://github.com/nightly-labs/openbot/tree/v0.92.0) backend modules directly under Node.js 24. The harness reopened the database after each installation stage and checked all ten agents.
+
+- **Team setup.** All 10 agent profiles retained their instructions, model settings and workspace restrictions. The 3 sections and 2 channels retained their assignments. Product appeared under Product and Delivery under Engineering, with the expected members and leads.
+- **Core skills.** Each of the three core skills was installed at revision 1 on its assigned roles. RepoFinch was absent from every agent’s installed skills and chat skill list.
+- **Optional discovery.** Only the Founder Interface received RepoFinch revision 1. Its installed skill and script matched the ZIP byte for byte. Running the installed helper with `--query testing --sort growth --limit 3` returned 3 of 10 matches at test time. No candidate repository was installed or executed.
+
+A separate local run of the [status tally exercise](OPERATING-GUIDE.md#synthetic-test-contract) passed all four cases. Changing the expected duplicate result caused only that case to fail. Restoring the expectation brought all four back to passing with the same program.
+
+The test did not cover desktop Guided Bootstrap, approval prompts, account sign-in, provider eligibility or billing. No model invoked a skill or handed work to another agent during this run.
 
 ---
 

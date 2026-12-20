@@ -76,7 +76,9 @@ The [v0.2.1 installation ZIP](https://github.com/taejunoh/tomemybots/releases/do
 
 ## Verification
 
-Run `python3 -B -m unittest -v test_plan` for the planner and `python3 -B -m unittest discover -s optional -p "test_repofinch.py" -v` for offline discovery checks. See [v0.2.1 verification scope](RELEASE-NOTES.md) for release coverage. Planner success grants no installation authority.
+Run `python3 -B -m unittest -v test_plan` for the planner and `python3 -B -m unittest discover -s optional -p "test_repofinch.py" -v` for offline discovery checks. Planner success grants no installation authority.
+
+**v0.2.1 on OpenBot 0.92.0.** An [isolated backend test](RELEASE-NOTES.md#isolated-backend-test) confirmed that all 10 agents, 3 sections, 2 channels and 3 core skills persisted after reopening the database. RepoFinch was absent by default. After installation on the Founder Interface alone, its helper returned three results from the live catalog. The test used backend modules directly and did not exercise desktop setup or model-driven handoffs.
 
 ### Earlier OpenBot trials
 
