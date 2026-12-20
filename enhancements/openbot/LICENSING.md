@@ -1,6 +1,6 @@
-# Enhanced licensing guide
+# Runtime licensing guide
 
-The Standard team materials retain their MIT license. The optional OpenBot patches and accompanying tests in this directory are distributed under the [PolyForm Noncommercial License 1.0.0](LICENSE). The repository’s MIT grant does not cover this patch set or grant rights to OpenBot. Using Standard with OpenBot also requires permission to use OpenBot itself.
+The team materials outside this directory retain their MIT license. The OpenBot patches and accompanying tests in this directory are distributed under the [PolyForm Noncommercial License 1.0.0](LICENSE). The repository’s MIT grant does not cover this patch set or grant rights to OpenBot. Using the team materials with OpenBot also requires permission to use OpenBot itself.
 
 ## Scope
 

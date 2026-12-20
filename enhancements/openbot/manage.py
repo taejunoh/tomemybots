@@ -1,4 +1,4 @@
-"""Check, apply or remove the Enhanced patch set in a disposable source tree."""
+"""Check, apply or remove the ToMeMyBots runtime patch set in a disposable source tree."""
 import argparse
 import hashlib
 import json

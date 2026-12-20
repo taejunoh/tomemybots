@@ -483,10 +483,10 @@ index a03560c..fd2843f 100644
      const mark = loggedTurns().length;
 diff --git a/scripts/tomemybots-delegation.ts b/scripts/tomemybots-delegation.ts
 new file mode 100644
-index 0000000..e05c54c
+index 0000000..978978f
 --- /dev/null
 +++ b/scripts/tomemybots-delegation.ts
-@@ -0,0 +1,588 @@
+@@ -0,0 +1,700 @@
 +import assert from "node:assert/strict";
 +import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 +import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -870,7 +870,7 @@ index 0000000..e05c54c
 +
 +  const { service, mailbox } = current;
 +  const lead = await createAgent("Echo");
-+  for (const kind of ["welcome", "approval", "notice"]) {
++  for (const kind of ["welcome", "approval", "notice", "unquoted"]) {
 +    await check(kind, async () => {
 +      const setup = kind !== "normal" && kind !== "approval";
 +      const early = kind === "arrival-before-question";
@@ -965,6 +965,7 @@ index 0000000..e05c54c
 +        name: "Sample Store",
 +        path: "/local/fixture",
 +      });
++      if (kind === "unquoted") delete process.env.TOMEMYBOTS_PROJECT;
 +      writeFileSync(
 +        fakeLog + ".next",
 +        JSON.stringify({
@@ -1018,7 +1019,7 @@ index 0000000..e05c54c
 +        .deliveries.filter((d) => d.text.includes(task) || false);
 +      const scoped = delivery.text.includes(request);
 +      const count = all.length;
-+      const expected = kind !== "notice";
++      const expected = kind !== "notice" && kind !== "unquoted";
 +      const inputs = turnsSince(mark)
 +        .filter(
 +          (t) =>
@@ -1046,13 +1047,124 @@ index 0000000..e05c54c
 +      };
 +      process.stdout.write(`OBSERVED ${JSON.stringify(detail)}\n`);
 +      assert.equal(status(), resume ? "completed" : "queued");
-+      assert.equal(count, expected ? 1 : 2);
++      assert.equal(count, kind === "notice" ? 2 : 1);
 +      assert.equal(scoped, expected);
-+      assert.equal(runs, resume ? (expected ? 1 : 2) : 0);
++      assert.equal(runs, resume ? 1 : 0);
++      if (kind === "unquoted") {
++        assert.equal(delivery.text, task);
++        assert.ok(
++          inputs.every(
++            (t) =>
++              !t.includes(request) &&
++              !t.includes("Original user scope excerpt"),
++          ),
++        );
++      }
 +      if (kind !== "approval") assert.equal(!!prompt(), !resume);
 +      return detail;
 +    });
 +  }
++  await check("unquoted handoff identity and failure recovery", async () => {
++    delete process.env.TOMEMYBOTS_PROJECT;
++    const target = await createAgent("Reviewer");
++    const other = await createAgent("Editor");
++    let sequence = 0;
++    const direct = async () => {
++      const receipt = await runCauseEffect(
++        mailbox.enqueue({
++          sender: { kind: "user" },
++          recipientAgentIds: [lead.id],
++          text: "Review Sample Store locally.",
++        }),
++      );
++      const id = receipt.deliveries[0]!.id;
++      const turn = `synthetic-${++sequence}`;
++      await runCauseEffect(mailbox.markStarting(id));
++      await runCauseEffect(mailbox.markRunning(id, turn));
++      return { turn, id };
++    };
++    const delegate = (turn: string, recipient = target, text = "Review A") =>
++      runCauseEffect(
++        mailbox.enqueueDelegation(
++          {
++            sender: { kind: "agent", agentId: lead.id },
++            recipientAgentIds: [recipient.id],
++            text,
++            idempotencyKey: `delegate:${turn}:${++sequence}`,
++          },
++          turn,
++          [recipient.name],
++        ),
++      );
++    const { turn, id } = await direct();
++    const pair = await Promise.all([delegate(turn), delegate(turn)]);
++    assert.equal(pair.filter((result) => result.reused).length, 1);
++    assert.equal(pair[0]!.receipt.messageId, pair[1]!.receipt.messageId);
++    const first = pair[0]!.receipt.deliveries[0]!.id;
++    assert.equal((await delegate(turn, other)).reused, false);
++    assert.equal((await delegate(turn, target, "Review B")).reused, false);
++    await runCauseEffect(mailbox.markStarting(first));
++    await runCauseEffect(
++      mailbox.markTerminal(first, "failed", "Expected test failure"),
++    );
++    const retry = await delegate(turn);
++    assert.equal(retry.reused, false);
++    assert.notEqual(retry.receipt.messageId, pair[0]!.receipt.messageId);
++    assert.equal((await delegate(turn)).reused, true);
++    for (const quoted of [false, true]) {
++      if (quoted)
++        process.env.TOMEMYBOTS_PROJECT = JSON.stringify({
++          lead: lead.id,
++          members: [target.id],
++          name: "Sample Store",
++          path: "/local/fixture",
++          otherProjects: ["Sample Catalog"],
++        });
++      for (const state of [
++        "completed",
++        "interrupted",
++        "cancelled",
++        "replied",
++      ] as const) {
++        const text = `Repeat ${state} ${quoted}`;
++        const original = await delegate(turn, target, text);
++        const item = original.receipt.deliveries[0]!.id;
++        assert.equal(!!mailbox.getDelivery(item)?.teamScope, quoted);
++        assert.equal((await delegate(turn, target, text)).reused, true);
++        if (state === "cancelled") {
++          await runCauseEffect(mailbox.cancel(target.id, item));
++        } else {
++          await runCauseEffect(mailbox.markStarting(item));
++          assert.equal((await delegate(turn, target, text)).reused, true);
++          await runCauseEffect(
++            mailbox.markRunning(item, `review-${++sequence}`),
++          );
++          assert.equal((await delegate(turn, target, text)).reused, true);
++          if (state === "replied") {
++            await runCauseEffect(
++              mailbox.enqueue({
++                sender: { kind: "agent", agentId: target.id },
++                recipientAgentIds: [lead.id],
++                text: "검증을 마쳤습니다.",
++                replyToMessageId: original.receipt.messageId,
++                expectsReply: false,
++              }),
++            );
++          } else await runCauseEffect(mailbox.markTerminal(item, state));
++        }
++        const retest = await delegate(turn, target, text);
++        assert.equal(retest.reused, false, state);
++        assert.notEqual(retest.receipt.messageId, original.receipt.messageId);
++        assert.equal((await delegate(turn, target, text)).reused, true);
++      }
++    }
++    delete process.env.TOMEMYBOTS_PROJECT;
++    await runCauseEffect(mailbox.markTerminal(id, "completed"));
++    const next = await direct();
++    assert.equal((await delegate(next.turn)).reused, false);
++    await runCauseEffect(mailbox.markTerminal(next.id, "completed"));
++    return { concurrent: true, distinct: true, retry: true, retestCases: 8 };
++  });
 +  report.passed = true;
 +} catch (error) {
 +  report.error =

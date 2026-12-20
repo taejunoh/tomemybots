@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 # Run in the patched, disposable OpenBot checkout with its locked dependencies.
-unset TOMEMYBOTS_PROJECT TOMEMYBOTS_CHAT_FINISH_SCOPE
+unset TOMEMYBOTS_PROJECT
 bun scripts/tomemybots-guard.ts
 bun scripts/tomemybots-welcome.ts
 bun scripts/tomemybots-delegation.ts

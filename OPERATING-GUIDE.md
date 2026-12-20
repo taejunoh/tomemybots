@@ -1,6 +1,6 @@
-# Operating the Standard team
+# Operating the team
 
-The [Standard blueprint](standard.json) defines roles, instructions and relationships. The listed skills supply procedures at the point of use. Apply the blueprint's workspace-only access, Computer Use off, routines and integrations off, and zero additional API spend. Approve native actions in their supported human-origin surfaces. Keep a reusable skill revision separate from a one-time task decision.
+The [team blueprint](standard.json) defines roles, instructions and relationships. The listed skills supply procedures at the point of use. Apply the blueprint's workspace-only access, Computer Use off, routines and integrations off, and zero additional API spend. Approve native actions in their supported human-origin surfaces. Keep a reusable skill revision separate from a one-time task decision.
 
 ## Choose a delivery path
 
@@ -54,7 +54,9 @@ In a separate, modified desktop build, the host attached the current user reques
 
 In a separate long-running trial, a worker scheduled a single check on an existing run. After 32 minutes of local observation, the worker collected the result and replied to the original owner. The owner verified the evidence and closed the assignment without a manual restart. This required both the scheduled check and delivery of the reply. It does not establish recovery after a crash or sleep.
 
-Standard supplies the handoff procedure without modifying OpenBot. The [Enhanced add-on](https://github.com/taejunoh/tomemybots/blob/v0.3.0/enhancements/openbot/README.md) targets OpenBot v0.92.0 only. The earlier desktop trials do not establish recovery behavior for the v0.3.0 packages. If the host cannot wake the conversation, resume in the original chat with a reference to the saved run. For example, “Check the existing cart test run. Collect its output if finished. Do not start a second run.”
+In every team, check the active assignment and required replies before continuing. Native completion checks and duplicate suppression depend on a compatible host. The [source patches](enhancements/openbot/README.md) are for maintainers. Installing the skills cannot enable automatic quoting. The earlier trials do not prove unattended recovery for v0.4.0.
+
+If the host cannot wake the conversation, resume in the original chat with a reference to the saved run. For example, “Check the existing cart test run. Collect its output if finished. Do not start a second run.”
 
 #### Resource and retry limits
 
@@ -82,7 +84,9 @@ Use the direct conversation plus Product and Delivery as the initial architectur
 | [engineering-delivery](skills/engineering-delivery/SKILL.md) | Engineering Lead. Use during assignment, delivery recovery, handoff and correction. |
 | [delivery-verification](skills/delivery-verification/SKILL.md) | Implementer and the separate reviewer and QA agents assigned to the exercise. Verify their distinct use of the same procedure. |
 
-Keep the three core skill folders under `skills/` inside the ToMeMyBots kit in the bootstrap agent's own approved workspace. From its approved direct conversation, register each of those three folders with `openbot.create_skill`. Set `sourcePath` to the skill folder relative to the **agent workspace root**. For a nested kit, use `tomemybots-0.3.0/skills/<slug>` or the actual folder prefix. For a kit at the workspace root, use `skills/<slug>`. Pass the folder containing `SKILL.md` and use no separate copy of the skills. Record the returned skill ID and revision. Use `openbot.install_local_skill` with that ID, exact revision and target agent. Read back the installed skill in the target's Skills panel or agent configuration. If registration succeeded and installation failed, retry only the installation using the saved ID and revision. The local workflow may also enable a newly registered skill on the registering agent. Record that side effect in the proposal and readback. If a name already exists, stop and compare the contents and observed revision before reusing it. Use the Skills panel and native tagging where supported to locate the exact installed skill. Preserve the install readback and evidence of the skill being invoked and applied. A mention in a chat message alone is insufficient.
+For existing teams, [compare and update only approved changes](QUICKSTART.md#update-an-existing-team). Skip equivalent skills. The registration steps below apply to new team setup.
+
+Keep the three core skill folders under `skills/` inside the ToMeMyBots kit in the bootstrap agent's own approved workspace. From its approved direct conversation, register each of those three folders with `openbot.create_skill`. Set `sourcePath` to the skill folder relative to the **agent workspace root**. For a nested kit, use `tomemybots-0.4.0/skills/<slug>` or the actual folder prefix. For a kit at the workspace root, use `skills/<slug>`. Pass the folder containing `SKILL.md` and use no separate copy of the skills. Record the returned skill ID and revision. Use `openbot.install_local_skill` with that ID, exact revision and target agent. Read back the installed skill in the target's Skills panel or agent configuration. If registration succeeded and installation failed, retry only the installation using the saved ID and revision. The local workflow may also enable a newly registered skill on the registering agent. Record that side effect in the proposal and readback. If a name already exists, stop and compare the contents and observed revision before reusing it. Use the Skills panel and native tagging where supported to locate the exact installed skill. Preserve the install readback and evidence of the skill being invoked and applied. A mention in a chat message alone is insufficient.
 
 ### Optional discovery
 
@@ -111,3 +115,15 @@ Have Product confirm these examples before Delivery begins. Create the CLI and c
 | `invalid-overwritten.json` | `[{"id":"a","status":"open"},{"id":"b"},{"id":"b","status":"closed"}]` | Exit 1, empty stdout, stderr `record 2: missing status` |
 
 Run `python3 -B tally.py <fixture.json>` for each case. Output and diagnostic lines end with a newline. Count each ID once with its last status. Validate every record before counting, including invalid records whose IDs recur later. Supply a wrong first-record-wins expectation for `conflict.json`, including the newline. Verify that the checker exits nonzero only for the expected stdout mismatch, then restore the original expectation and rerun all four cases. Keep the candidate files unchanged throughout the control.
+
+## Native handoffs and waits
+
+Use the tools the current host exposes. Keep the work record in the original project and check cancellation, authority and candidate revision on every return.
+
+1. For a required assignment, call `send_message` once with `expectsReply: true`. Include the revision, permitted actions, exclusions and expected evidence. Share only the necessary context. Keep the returned message ID when available and track each required recipient separately.
+2. Reserve `expectsReply: false` for information that needs no answer or an explicit reply linked by `replyToMessageId`. Prefer the host's automatic result return. Keep progress updates separate from final replies.
+3. When only replies remain, end the current turn with the owner and outstanding evidence recorded. Keep the request pending. On each reply check which results still apply. Avoid polling, repeating assignments and accepting a partial result. If work changed, identify the new revision before requesting a recheck.
+4. For an external event such as a build taking over about 15 minutes, use `list_waits` first. Reuse an existing matching wait. This kit opens a new `await_event` only in the agent's own eligible chat with an already approved, active routine owned by that agent. Bind its exact `routineId`. The wake can replay the user request and note, so check disclosure scope and minimize the note. Never create or enable automation for this step. Ordinary teammate replies use step 3.
+5. On wake, retrieve the original run's result. Use `close_wait` once the request is done or no longer possible. If an authorized wake path is missing, report the pending item and the exact trigger needed. Do not promise automatic resumption.
+
+These instructions guide agent behavior. The host controls scheduling and completion checks. Two separate tool calls can deliver the same message twice. Check the existing receipt before any retry and use the destination service's idempotency controls for side effects.

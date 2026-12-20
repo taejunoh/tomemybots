@@ -10,3 +10,9 @@ description: Use when a founder asks for analysis, assigns an objective, changes
 3. Use one owner. Product handles priorities and designated product acceptance. Engineering coordinates technical work. Only escalate unresolved conflicts, scope changes or reserved decisions. Reuse valid approvals for the same scope. Observe native human-origin approvals before external communication, spending, release or other reserved actions.
 4. On interruption, inspect the assignment, approvals, candidate, completed checks, active work and outstanding action. Resume missing work only. Confirm a required successor actually started before assuming the handoff succeeded. Share only the authorized project, task, allowed actions, exclusions and evidence needed by that recipient. Keep the original owner responsible until required replies and checks arrive. A progress update leaves the assignment open.
 5. Return one result with applicable evidence, remaining risks and any unmet requirement. Close after required checks and designated acceptance. Leave optional ideas outside the task. Never commission new work from suggestions or reopen a completed assignment for them.
+
+## Handoff checks
+
+Before delegating, check for an active assignment or usable result for the same request, project, recipient and revision. For a new teammate, confirm the assignment actually started. Wait on real approvals. Never answer a setup prompt for someone else. Reuse the current work record. Keep original restrictions, approval requirements and cancellation decisions in force even when the host provides automatic continuation.
+
+When available, use send_message with expectsReply=true once per required assignment. Track the receipt and all required replies. Resume the existing assignment without resending it. See the team kit’s OPERATING-GUIDE.md for host requirements.

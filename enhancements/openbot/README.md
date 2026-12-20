@@ -1,8 +1,10 @@
-# ToMeMyBots Enhanced · v0.3.0
+# ToMeMyBots runtime · v0.4.0
 
-**Optional source patches for OpenBot v0.92.0** · [License](LICENSING.md) · [Notices](NOTICE) · [Standard kit](https://github.com/taejunoh/tomemybots/tree/v0.3.0)
+[Team guide](../../README.md) · [Existing team upgrade](../../RELEASE-NOTES.md#upgrade-an-existing-team) · [License](LICENSING.md) · [Notices](NOTICE)
 
-Use [Standard](https://github.com/taejunoh/tomemybots/releases/tag/v0.3.0) for the ten roles, planner and skills. This add-on changes host behavior in a separate source checkout. It contains no desktop executable, account server, credentials, model subscription or installer for an existing profile.
+**For existing users.** Keep the current OpenBot app, profile and team. Follow the team upgrade guide. This directory contains host integration code for maintainers. No second application, account server or credential transfer is part of the team upgrade.
+
+**For maintainers.** The source patch targets OpenBot v0.92.0. On an integrated build, the main log records `ToMeMyBots v0.4.0 runtime active: scoped completion and handoff deduplication.` when the agent service starts. Check the current session and build provenance before claiming native support. An installed skill, a saved plan or a previous session log cannot establish runtime activation.
 
 **License boundary.** This directory is covered by [PolyForm Noncommercial 1.0.0](LICENSE). Confirm eligibility before using it. Commercial projects require separate rights. Read [the licensing guide](LICENSING.md) before building or redistributing.
 
@@ -11,14 +13,15 @@ Use [Standard](https://github.com/taejunoh/tomemybots/releases/tag/v0.3.0) for t
 | Layer | Activation | Behavior |
 | --- | --- | --- |
 | New teammate setup | Patched runtime | Checks for queued requests when a welcome prompt appears or work arrives. Leaves approvals and ordinary questions pending. |
-| Completion and replies | Set `TOMEMYBOTS_CHAT_FINISH_SCOPE=1` | Checks the current direct request, later messages and outstanding replies before continuing. Rejects stale or repeated follow-up work. A status check does not count as a new assignment. |
-| Quoting and duplicate suppression | Set `TOMEMYBOTS_PROJECT` | Adds a separate quote for an eligible direct handoff to a listed teammate. Reuses an identical eligible request from the same lead to the same recipient under the same user request. |
+| Completion and replies | Patched runtime | Checks the current direct request, later messages and outstanding replies before continuing. Rejects stale or repeated follow-up work. A status check does not count as a new assignment. |
+| Duplicate handoffs | Patched runtime | Reuses a still-active, unanswered, identical eligible handoff for the same direct request, lead and recipient, even with quoting disabled. |
+| Project quotation | Explicit `TOMEMYBOTS_PROJECT` configuration | Includes the current direct request in a separate block for a listed teammate. |
 
-The two environment settings are independent and default to unset. Applying the patches also changes shared scheduling, reply and welcome handling. Unsetting both variables does **not** uninstall Enhanced. A blocked action can still require a decision, authentication or **Keep working**. Mandatory platform approvals remain in force.
+The patched host enables completion and duplicate checks without environment flags. A blocked action can still require a decision, authentication or **Keep working**. Mandatory platform approvals remain in force.
 
-## Try it in isolation
+## Maintainer verification in a disposable source tree
 
-Use a separate OS account or VM with an empty profile, a fresh checkout and the prerequisites in the [pinned upstream instructions](https://github.com/openbot-hub/openbot/tree/v0.92.0). Keep this directory outside that checkout. Verify the downloaded ZIP against its matching SHA-256 file before extraction. From the extracted directory containing this file, run the following in a POSIX shell with Git, Python 3.11+, Node and Bun available.
+Use a separate OS account or VM with an empty profile, a fresh checkout and the prerequisites in the [pinned upstream instructions](https://github.com/openbot-hub/openbot/tree/v0.92.0). Keep this directory outside that checkout. Verify the downloaded ZIP against its matching SHA-256 file before extraction. From the directory containing this file, run the following in a POSIX shell with Git, Python 3.11+, Node and Bun available.
 
 ```sh
 set -eu
@@ -39,10 +42,9 @@ The helper checks the exact Git revision, patch digests and clean checkout befor
 
 ## Configure a disposable session
 
-Set these variables in the process that starts the patched app. Use real **agent IDs** from the isolated profile, a trusted project name and the exact absolute root. Replace the example values. Keep the other-project catalog up to date. Use one configuration per process.
+Set this variable in the process that starts the patched app. Use real **agent IDs** from the isolated profile, a trusted project name and the exact absolute root. Replace the example values. Keep the other-project catalog up to date. Use one configuration per process.
 
 ```sh
-export TOMEMYBOTS_CHAT_FINISH_SCOPE=1
 export TOMEMYBOTS_PROJECT='{"lead":"lead-id","members":["reviewer-id"],"name":"Sample Store","path":"/local/demo/store","otherProjects":["Sample Catalog"]}'
 ```
 
@@ -50,14 +52,14 @@ For example, “Review Sample Store locally. Do not deploy.” can be quoted in 
 
 **Privacy limits.** Enable quoting only if every listed recipient may see the full eligible request and project path. The text can persist in message history. The filter recognizes selected English and Korean patterns. It skips many ambiguous cases such as known mixed projects, explicit do-not-forward phrases, attachments and suspected secrets. It cannot detect all sensitive text or police what a model writes independently. Leave the project variable unset for private work. Never put secrets in a request.
 
-Duplicate detection examines up to 256 recent deliveries to the recipient. It is scoped to eligible handoffs with matching content. It does not guarantee exactly-once side effects, deduplicate paraphrases or replace service-level safeguards.
+Duplicate detection examines up to 256 recent deliveries to the recipient. Only queued, starting or running handoffs with identical text and no answer qualify. A completed run cannot suppress a later recheck. Include the candidate revision in each assignment. It does not guarantee exactly-once side effects, deduplicate paraphrases or replace service-level safeguards.
 
 ## Remove the patches
 
 Stop the disposable app first. From the same checkout and shell, run the following.
 
 ```sh
-unset TOMEMYBOTS_CHAT_FINISH_SCOPE TOMEMYBOTS_PROJECT
+unset TOMEMYBOTS_PROJECT
 python3 -B "$addon/manage.py" revert .
 git status --short
 ```

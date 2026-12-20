@@ -1,7 +1,7 @@
 {
   "patches": {
-    "patches/01-runtime.patch": "8c7ec476f58687f7c0b4dfe9291542544430b64cf504848ad7e772f7c6e4524a",
-    "patches/02-tests.patch": "f00f07aa061a474847ddc7fc55fbf8f67712e6db15882d7adc4c68fc8558e2ed"
+    "patches/01-runtime.patch": "f6d0480440ab190ad77c4a6551ad3d01bdfd248d7b2d884baca233d8060331db",
+    "patches/02-tests.patch": "8da4fad051b0779770de4739f13e36f2dce70e9c1e19f372a4e15d59e95a38ac"
   },
   "patched": {
     "src/backend/agent-service.ts": "8264c297bb6d968cff0fbb4e0bc7cb6bec219c6d7172f370adbde064e3ad3ec3",
@@ -15,10 +15,10 @@
     "src/backend/agent/plan-continuation.ts": "a9458733c0a6f51c0dde5f4624612ee57e558d25951f8ec6f98ba9c5e5755ef9",
     "src/backend/agent/project-handoff-scope.ts": "01c3e45b363523d74bd340dc9ff9585d791e929f5743229e3255a9ca8411cdaf",
     "src/backend/agent/turn-lifecycle.ts": "baabd4004bf5b964c235aa1b6f5e2453cea9c4144ca60ab83c7f85db51cdd7db",
-    "src/backend/mailbox-store.ts": "133e39540b42a270d13227273cc97f505a5dd0afee80ea307d8f3561632afeca",
-    "src/main/application-services.ts": "00e0286b7453e6aebfbdde4b07d5fe9c8e0090a6de94ce770b89753f1b0b3340",
+    "src/backend/mailbox-store.ts": "448349d2b6f9e861bf28497925e9b58f0ce5951953434c4e1c54bba57f6c271f",
+    "src/main/application-services.ts": "25845f90096cf9e37f116b215c6895a050df5ac17a050f4ade1fc2e504aaa6d6",
     "scripts/plan-continuation-e2e.ts": "e3b40a5c64c1fa723919364067bf6764b92a45c7bee09d77852b28ebec21c672",
-    "scripts/tomemybots-delegation.ts": "f516ab71e325cd7014de211f2954a4a56fe92faaf320855cb8ccf067537cdef2",
+    "scripts/tomemybots-delegation.ts": "dd20bb69a4165953450e1164ff9851af3f4f7168cf7c614d1261acb417f8f600",
     "scripts/tomemybots-guard.ts": "f7224bd6054359146c5b8d5848a1f9a26ad56d2e06ef8b4f1bba97460e3c78e3",
     "scripts/tomemybots-negative.ts": "bf79312d561ca513419b3e7d505e34ca16d284bb45e55e57296ecc98c37f071a",
     "scripts/tomemybots-welcome.ts": "0dc780834078e7e8ee6a68e8b2f2f2b6958b36c0764317d6645d98ec63263129"

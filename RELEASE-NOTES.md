@@ -1,19 +1,31 @@
 # ToMeMyBots release notes
 
-## ToMeMyBots v0.3.0 — Standard and Enhanced
+## ToMeMyBots v0.4.0 — One kit for your existing OpenBot team
 
-Use the GitHub downloads after publication. For local review, run the [offline planner](README.md#preview-a-plan-offline).
+The guide now covers native reply tracking and authorized external waits. The pinned runtime patch limits duplicate suppression to active, unanswered handoffs so a later recheck can run.
+
+### Upgrade an existing team
+
+[Update in place](QUICKSTART.md#update-an-existing-team) with your current app and account. Back up the affected settings and skill revisions, apply only authorized differences and verify the saved result. Keep your existing team, channels, permissions and history. The planner is for new setups.
+
+Enhanced handoff and recovery procedures are the default. Agents check existing work before retrying, wait for required replies and verify completion. Native enforcement and automatic quoting depend on the running host. A manual resume may still be necessary.
+
+Download `tomemybots-0.4.0.zip` and `tomemybots-0.4.0.zip.sha256`. [Verify all 38 entries](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). The [MIT license](LICENSE) covers team materials. The included [maintainer source patches](enhancements/openbot/LICENSING.md) carry separate terms and are outside agent setup.
+
+## Historical release · ToMeMyBots v0.3.0 — Standard and Enhanced
+
+[v0.3.0 downloads](https://github.com/taejunoh/tomemybots/releases/tag/v0.3.0)
 
 | Package | Archive | Matching checksum |
 | --- | --- | --- |
 | Standard | `tomemybots-0.3.0.zip` | `tomemybots-0.3.0.zip.sha256` |
 | Enhanced add-on | `tomemybots-enhanced-0.3.0.zip` | `tomemybots-enhanced-0.3.0.zip.sha256` |
 
-Start with the [29-file Standard kit](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). It includes the three README graphics and leaves OpenBot untouched. The [Enhanced add-on](https://github.com/taejunoh/tomemybots/blob/v0.3.0/enhancements/openbot/README.md) is a separate patch bundle for OpenBot v0.92.0 under PolyForm Noncommercial 1.0.0. Read its license and build instructions before use. Keep official sign-in and required approvals in place.
+Start with the [29-file Standard kit](https://github.com/taejunoh/tomemybots/blob/v0.3.0/QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). It includes the three README graphics and leaves OpenBot untouched. The [Enhanced add-on](https://github.com/taejunoh/tomemybots/blob/v0.3.0/enhancements/openbot/README.md) is a separate patch bundle for OpenBot v0.92.0 under PolyForm Noncommercial 1.0.0. Read its license and build instructions before use. Keep official sign-in and required approvals in place.
 
 The Standard blueprint and three core skills now describe how to respect private requests, limit each handoff to one project and resume work without sending the same task twice. A progress message leaves required checks open. The [operating guide](OPERATING-GUIDE.md#continue-without-duplicating-work) includes a sample handoff and a recovery table.
 
-### Upgrade an existing team
+### Upgrading to v0.3.0
 
 Keep your agent identities, workspaces and permissions. Compare the Founder Interface, Engineering Lead, Independent QA and Delivery channel instructions in [standard.json](standard.json) with the installed versions. Review the three [core skills](OPERATING-GUIDE.md#native-skills) from the same revision. Apply only approved differences and read back the saved revisions. Preserve local edits and record the previous instructions for rollback.
 

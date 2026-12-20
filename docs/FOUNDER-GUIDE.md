@@ -1,6 +1,6 @@
 # ToMeMyBots Founder Guide
 
-After [setup and verification](../QUICKSTART.md#review-approve-and-verify), open a direct chat in OpenBot with the agent assigned as your Founder Interface during setup. Describe one outcome you want. For example, “Find out why new volunteers abandon sign-up. Review the current flow and bring me the three biggest problems. Keep this read-only.”
+For an [existing team](../QUICKSTART.md#update-an-existing-team), open a direct chat with your current lead. For a [new team](../QUICKSTART.md#review-approve-and-verify), use your Founder Interface. Describe one outcome you want. For example, “Find out why new volunteers abandon sign-up. Review the current flow and bring me the three biggest problems. Keep this read-only.”
 
 - [The Founder operating model](#the-founder-operating-model)
 - [Working with your Founder Interface](#working-with-your-founder-interface)
@@ -17,7 +17,7 @@ After [setup and verification](../QUICKSTART.md#review-approve-and-verify), open
 
 **Set the outcome and the stopping point.** As Founder, set the direction, explain what matters to users, and decide which tradeoffs and commitments you can accept. Give the team a way to tell whether the outcome is good enough. Routine decisions about who does the work and how to coordinate it belong with the team.
 
-In the Standard blueprint, the Founder Interface is your primary contact. It turns your objective into an assignment with one accountable owner, makes sure your constraints travel with the work, and brings you decisions and a consolidated result in your original conversation. A simple question can stay in that conversation.
+In the team blueprint, the Founder Interface is your primary contact. It turns your objective into an assignment with one accountable owner, makes sure your constraints travel with the work, and brings you decisions and a consolidated result in your original conversation. A simple question can stay in that conversation.
 
 | Where work happens | Who owns it |
 | --- | --- |
@@ -28,7 +28,7 @@ In the Standard blueprint, the Founder Interface is your primary contact. It tur
 
 When specialists coordinate directly through the team’s working channels, a question about an error state can go from Engineering to Design or Product with the relevant context intact. You can stay focused on decisions such as what the customer should see or which release matters more. When managing several coding agents yourself, you would otherwise have to relay those details, reconcile their answers, and collect the evidence.
 
-The implementer checks their own work first. For consequential work, separate reviewer and QA owners then look for different problems. A reviewer might catch an unintended change to who can edit a record. QA might find that a valid edit fails when tried through the interface. Product uses both verdicts and the observed behavior to decide whether the result meets the agreed user need. The roles can share an eligible model route while keeping their owners and judgments separate. [Standard blueprint](../standard.json) · [Operating guide](../OPERATING-GUIDE.md)
+The implementer checks their own work first. For consequential work, separate reviewer and QA owners then look for different problems. A reviewer might catch an unintended change to who can edit a record. QA might find that a valid edit fails when tried through the interface. Product uses both verdicts and the observed behavior to decide whether the result meets the agreed user need. The roles can share an eligible model route while keeping their owners and judgments separate. [team blueprint](../standard.json) · [Operating guide](../OPERATING-GUIDE.md)
 
 ### How much coordination does this need?
 
@@ -102,7 +102,7 @@ The read-only assessment helps the team preserve working behavior. A roadmap can
 
 ## Managing multiple projects
 
-One Standard team can use its existing Product and Delivery channels for several initiatives where the approved workspaces and tools permit it. ToMeMyBots defines role responsibilities, assignment checkpoints, and coordination rules. The following practices are manual. ToMeMyBots Standard v0.3.0 does not provide an automatic portfolio tracker, scheduler, or enforced project isolation.
+One team can use its existing Product and Delivery channels for several initiatives where the approved workspaces and tools permit it. ToMeMyBots defines role responsibilities, assignment checkpoints, and coordination rules. The following practices are manual. ToMeMyBots v0.4.0 does not provide an automatic portfolio tracker, scheduler, or enforced project isolation.
 
 - Give each initiative a project name, named repository, approved workspace, and assignment reference. Start a separate direct conversation when it helps keep context distinct. Resume each assignment in its original conversation where possible.
 - Set requirements and approval scope per project. Ask a delivery owner to record the repository, branch or working copy, permitted writes, owner, and current candidate. Check actual access in OpenBot if you need project separation. A project name or channel does not change permissions.
@@ -117,7 +117,7 @@ Within an approved assignment, let the team break down work, select specialists,
 
 Keep decisions that change the commitment with the Founder. Examples include a material product direction change, significant scope expansion, major architecture work outside the plan, new spending, broader permissions, destructive operations, a production deployment, or a public release. If the team reaches a boundary, it should explain what it found, the available options, and the consequence of each before asking you to decide. Complete native approvals yourself where OpenBot requires them.
 
-Autonomy is permission to make routine decisions inside an assignment. Tool permissions determine which files, systems, and actions an agent can access. Standard defaults keep access inside the workspace, with Computer Use, Local Scripts, routines, integrations, automatic paid routing, and automatic fallback off. The default for additional API spend is zero. Changes to those settings need their own scope and approval. Use only the access the task needs. [Security and privacy](../SECURITY.md) · [Guided Bootstrap](../BOOTSTRAP.md)
+Autonomy is permission to make routine decisions inside an assignment. Tool permissions determine which files, systems, and actions an agent can access. Team defaults keep access inside the workspace, with Computer Use, Local Scripts, routines, integrations, automatic paid routing, and automatic fallback off. The default for additional API spend is zero. Changes to those settings need their own scope and approval. Use only the access the task needs. [Security and privacy](../SECURITY.md) · [Guided Bootstrap](../BOOTSTRAP.md)
 
 ## Verified delivery
 
@@ -139,7 +139,7 @@ When a conversation ends unexpectedly, a provider limit is reached, a handoff go
 
 If provider usage is exhausted, preserve or recover the checkpoint when access is available. Resume after the limit lifts or evaluate an eligible alternative within your approved settings. Automatic fallback and paid routing are disabled by default. Use the [manual routing and recovery rules](../OPERATING-GUIDE.md#continue-without-duplicating-work) for a single affected step. The [model presets](../QUICKSTART.md#model-presets) describe setup choices. If a report says “complete” without evidence, ask which candidate was verified and which checks ran. Reconcile missing handoffs and run the missing checks within the existing authorization. Reconfirm scope if access, project state, or the approval changed.
 
-An earlier lab walkthrough exercised manual same-conversation continuation for setup and channel placement. Neither v0.3.0 package guarantees automatic recovery. See the [separate runtime trial](../OPERATING-GUIDE.md#automatic-quoting-and-recovery) for the conditions that allowed a worker to return a result unattended. For installation problems, use the [Quick Start recovery and readback](../QUICKSTART.md#manifest-derived-manual-recovery-and-readback). For assignments, follow the checkpoint and handoff procedures in [Founder routing](../skills/founder-routing/SKILL.md) and [Engineering delivery](../skills/engineering-delivery/SKILL.md). [Release notes and verification limits](../RELEASE-NOTES.md)
+An earlier lab walkthrough exercised manual same-conversation continuation for setup and channel placement. The team checks pending replies and existing handoffs by default. Native automation requires a compatible host. You may still need to resume manually. See the [separate runtime trial](../OPERATING-GUIDE.md#automatic-quoting-and-recovery) for the conditions that allowed a worker to return a result unattended. For installation problems, use the [Quick Start recovery and readback](../QUICKSTART.md#manifest-derived-manual-recovery-and-readback). For assignments, follow the checkpoint and handoff procedures in [Founder routing](../skills/founder-routing/SKILL.md) and [Engineering delivery](../skills/engineering-delivery/SKILL.md). [Release notes and verification limits](../RELEASE-NOTES.md)
 
 ## Improving your organization
 

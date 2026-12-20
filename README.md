@@ -7,7 +7,8 @@
   <a href="https://github.com/taejunoh/tomemybots/releases"><img src="https://img.shields.io/github/downloads/taejunoh/tomemybots/total?color=168763" alt="Total release asset downloads"></a>
   <a href="https://openbot.run/"><img src="https://img.shields.io/badge/OpenBot-10%20roles-3678cd" alt="OpenBot · 10 roles"></a>
   <a href="QUICKSTART.md"><img src="https://img.shields.io/badge/Python-3.11%2B-e6ae42?logo=python&amp;logoColor=white" alt="Python 3.11+"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Standard-MIT-26829e" alt="Standard MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Team%20kit-MIT-26829e" alt="Team kit MIT license"></a>
+  <a href="enhancements/openbot/LICENSING.md"><img src="https://img.shields.io/badge/Runtime-PolyForm%20NC-4051a5" alt="Runtime patches · PolyForm Noncommercial"></a>
   <a href="optional/README.md"><img src="https://img.shields.io/badge/RepoFinch-opt--in-e66a43" alt="RepoFinch optional"></a>
 </p>
 
@@ -19,8 +20,8 @@
 </p>
 
 <p align="center">
-  <a href="QUICKSTART.md#guided-bootstrap"><img src="docs/readme/start.svg" height="44" alt="Get started"></a>&nbsp;
-  <a href="https://github.com/taejunoh/tomemybots/releases/download/v0.3.0/tomemybots-0.3.0.zip"><img src="docs/readme/download.svg" height="44" alt="Download Standard ZIP for v0.3.0"></a>
+  <a href="QUICKSTART.md#update-an-existing-team"><img src="docs/readme/start.svg" height="44" alt="Get started"></a>&nbsp;
+  <a href="https://github.com/taejunoh/tomemybots/releases/download/v0.4.0/tomemybots-0.4.0.zip"><img src="docs/readme/download.svg" height="44" alt="Download ToMeMyBots ZIP for v0.4.0"></a>
 </p>
 
 <p align="center">
@@ -30,34 +31,27 @@
   <a href="https://github.com/taejunoh/tomemybots/issues">Issues</a>
 </p>
 
-## Choose your setup
-
-| v0.3.0 | What you get | Who should use it |
-| --- | --- | --- |
-| **Standard** · MIT | Ten roles, three core skills, an offline planner and optional RepoFinch discovery. | Start here with your existing OpenBot installation. |
-| [Enhanced add-on](https://github.com/taejunoh/tomemybots/blob/v0.3.0/enhancements/openbot/README.md) · PolyForm Noncommercial 1.0.0 | Separate source patches for OpenBot v0.92.0 to carry request context and coordinate pending replies. | For eligible noncommercial users who can build and test an isolated runtime. |
-
-Both setups keep OpenBot sign-in and required approvals. Standard works on its own. Enhanced does not guarantee unattended recovery.
-
 ## Start in OpenBot
 
-The release links and setup prompt below apply once v0.3.0 is published. For a local review, [preview a plan offline](#preview-a-plan-offline).
+Keep your current OpenBot app, account and team. ToMeMyBots brings the Enhanced workflow to your existing agents through operating instructions and three core skills. The owner checks for work already in flight, waits for required replies and verifies the result before reporting back.
 
-Start with a fresh workspace, Python 3.11+ and an eligible subscription. Check [agent permissions](QUICKSTART.md#guided-bootstrap), then paste this into a direct chat with your setup agent. Review the plan before approving team creation.
+**Already have a team?** Paste this request into your existing lead’s direct chat. For a reviewed local kit, point the agent to that folder instead of the release.
 
 ```text
-Help me set up my AI engineering team using ToMeMyBots:
-https://github.com/taejunoh/tomemybots/releases/tag/v0.3.0
-
-Follow the tagged Quick Start's acquisition instructions. Download the
-Standard ZIP and matching SHA-256 file into your approved workspace.
-Verify the checksum and archive contents before extracting into a new
-folder. Read README.md and follow BOOTSTRAP.md. Use my eligible
-subscription, ask only essential questions, and show me the installation
-plan for approval before provisioning.
+Update my existing team in place using ToMeMyBots v0.4.0.
+https://github.com/taejunoh/tomemybots/releases/tag/v0.4.0
+Follow the tagged Quick Start archive checks. Back up the affected
+instructions and skills, compare them with my current setup, and apply
+only authorized differences. Preserve my agents, chats, channels,
+models, permissions and local edits. Verify saved changes and report
+any limits. Do not install software or patch OpenBot.
 ```
 
-For a manual install, download the [matching SHA-256 file](https://github.com/taejunoh/tomemybots/releases/download/v0.3.0/tomemybots-0.3.0.zip.sha256) and [verify the archive](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent) before extracting it.
+[Update your existing team](QUICKSTART.md#update-an-existing-team) · [Set up a new team](QUICKSTART.md#url-based-guided-bootstrap) · [Preview a plan offline](#preview-a-plan-offline)
+
+The [source patches](enhancements/openbot/README.md) are for maintainers. Only a compatible host can enforce runtime checks. Installing skills alone cannot change OpenBot’s completion engine.
+
+For a manual install, download the [matching SHA-256 file](https://github.com/taejunoh/tomemybots/releases/download/v0.4.0/tomemybots-0.4.0.zip.sha256) and [verify the archive](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent) before extracting it.
 
 Already have a team? [Compare your setup before upgrading](RELEASE-NOTES.md#upgrade-an-existing-team).
 
@@ -70,13 +64,13 @@ python3 -B plan.py standard.json scenarios/single-provider.json
 python3 -B plan.py standard.json scenarios/hybrid.json
 ```
 
-The samples use fictional inventory and example eligibility. For a real install, Guided Bootstrap asks up to three essential questions and presents one plan for your approval. Keep paid routing and automatic fallback off.
+The samples use fictional inventory and example eligibility. For a new team, Guided Bootstrap asks up to three essential questions and presents one plan for your approval. Keep paid routing and automatic fallback off.
 
 ## Pick a model preset
 
 | Preset | Starting point |
 |---|---|
-| [Standard](scenarios/single-provider.json) | Default. One eligible subscription can cover the entire team. |
+| [Single provider](scenarios/single-provider.json) | Default. One eligible subscription can cover the entire team. |
 | [Codex](scenarios/codex.json) | GPT-6.3 Astra for new agents. |
 | [Claude](scenarios/claude.json) | Claude Opus 5.5 for new agents. |
 | [Hybrid](scenarios/hybrid.json) | Astra with Opus as a manual alternate for an authorized step. |
@@ -86,7 +80,7 @@ The three named provider presets use High for Software Architect and Independent
 
 ## The ten-role team
 
-The Standard blueprint has three sidebar sections. The Founder Interface works from your direct chat. The Product and Delivery channels carry the team's work.
+The team blueprint has three sidebar sections. The Founder Interface works from your direct chat. The Product and Delivery channels carry the team's work.
 
 | Section | Roles | Channel |
 |---|---|---|
@@ -113,18 +107,22 @@ Three reusable skills support that workflow. [Founder routing](skills/founder-ro
 
 ### What happens automatically?
 
+See [native handoffs and waits](OPERATING-GUIDE.md#native-handoffs-and-waits) for the built-in tools and their limits.
+
 | Task | What the kit asks agents to do | What requires host support |
 | --- | --- | --- |
-| Pass on the user's scope | Send the assigned step, permitted actions, exclusions and required evidence to the approved recipient. | Attaching the original request automatically requires a compatible OpenBot runtime. |
+| Avoid duplicate work | Check the assignment, recipient, revision and existing results before retrying. | Native duplicate suppression requires compatible host support. |
+| Wait for replies | Keep progress reports separate from required evidence. | A compatible host can also check pending replies before automatic continuation. |
+| Pass on the user's scope | Send the assigned step, permitted actions, exclusions and required evidence to the approved recipient. | The patched host can quote an eligible request only with explicit project configuration. |
 | Resume a long check | Save the run reference, wait for the required result and verify it once. | Waking a stopped conversation requires a host trigger and a reply path. Routines stay off by default. |
 
-Standard does not install runtime patches or change approval settings. See [what was tested](OPERATING-GUIDE.md#automatic-quoting-and-recovery) before relying on unattended execution.
+Required approvals remain in force. See [what was tested](OPERATING-GUIDE.md#automatic-quoting-and-recovery) before relying on unattended execution.
 
 ## Optional skill · RepoFinch discovery
 
 [Search RepoFinch](optional/README.md) for up to three skill repositories by keyword, category, seven-day growth or total GitHub stars. Search terms stay out of the catalog request. The helper only returns candidates. You decide whether to review or install any of them.
 
-The [v0.3.0 Standard ZIP](https://github.com/taejunoh/tomemybots/releases/download/v0.3.0/tomemybots-0.3.0.zip) includes this add-on under `optional/`. Guided Bootstrap registers only the three core skills after approval. [Enable RepoFinch for one agent](optional/README.md#install-for-one-agent) if you want discovery.
+The [v0.4.0 ToMeMyBots ZIP](https://github.com/taejunoh/tomemybots/releases/download/v0.4.0/tomemybots-0.4.0.zip) includes this add-on under `optional/`. Guided Bootstrap registers only the three core skills after approval. [Enable RepoFinch for one agent](optional/README.md#install-for-one-agent) if you want discovery.
 
 Try the helper from the verified kit with Python 3.11+ before enabling it for an agent.
 
@@ -135,6 +133,8 @@ python3 -B optional/repofinch-skill-discovery/scripts/discover.py --query testin
 This fetches the public catalog and ranks matches locally by seven-day star growth. The helper leaves your installed skills unchanged.
 
 ## Verification
+
+Read back the changed instructions, installed skill revisions and enabled states. Check that unrelated settings stayed intact. During the next authorized assignment, distinguish observed replies and duplicate avoidance from native enforcement. Record any manual resume separately.
 
 Run `python3 -B -m unittest -v test_plan` for the planner and `python3 -B -m unittest discover -s optional -p "test_repofinch.py" -v` for offline discovery checks. Planner success grants no installation authority.
 
@@ -152,6 +152,6 @@ The [official v0.1.0 OpenBot smoke test](RELEASE-NOTES.md#official-v010-openbot-
 
 </details>
 
-[Operating guide](OPERATING-GUIDE.md) · [Security and privacy](SECURITY.md) · [Attribution](REFERENCES.md) · [Standard MIT license](LICENSE)
+[Operating guide](OPERATING-GUIDE.md) · [Security and privacy](SECURITY.md) · [Attribution](REFERENCES.md) · [Team kit MIT license](LICENSE) · [Runtime license](enhancements/openbot/LICENSE)
 
 Maintained by Taejun Oh. Use [GitHub Issues](https://github.com/taejunoh/tomemybots/issues) for public questions and bug reports.
