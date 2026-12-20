@@ -1,15 +1,31 @@
-# ToMeMyBots v0.2.0 — Efficient Agent Orchestration
+# ToMeMyBots v0.2.1 — Optional RepoFinch discovery
+
+The [official kit](https://github.com/taejunoh/tomemybots/releases/tag/v0.2.1) includes the skill, its Python helper, offline tests and [single-agent installation guide](optional/README.md). The helper fetches the public catalog and filters locally. It returns up to three GitHub repositories and never installs the candidates.
+
+Download `tomemybots-0.2.1.zip` with `tomemybots-0.2.1.zip.sha256`. Verify the [26-file manifest](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent) before extraction.
+
+## Upgrading from v0.2.0
+
+The three core skills, blueprint and planner are unchanged. Existing teams can keep their current setup. To add discovery, extract the verified kit into a new directory and follow the [opt-in instructions](optional/README.md#install-for-one-agent). Compare existing revisions first. You do not need to recreate the team or change provider settings.
+
+## Verification scope
+
+The release checks cover 33 planner tests and 12 offline discovery tests on Python 3.11, 3.14 and 3.15, seven planner scenarios and a separate live catalog query. A fresh OpenBot installation and candidate repository execution are outside these checks.
+
+---
+
+## Historical release · v0.2.0 — Efficient Agent Orchestration
 
 - Choose Standard, Codex, Claude, Hybrid or Custom in the offline planner. Existing scenarios without a preset use Standard. Hybrid proposes a manual alternate and keeps automatic fallback off.
 - Select only the roles the work requires. Define the outcome once, cap ordinary review, and finish when required checks and acceptance pass. Keep independent checks for consequential changes.
 - Track completion across all started work, including blocked items. Report residual risks separately from blockers.
-- The [official kit](https://github.com/taejunoh/tomemybots/releases/tag/v0.2.0) now includes the Founder Guide and four additional examples. Use `tomemybots-0.2.0.zip` and `tomemybots-0.2.0.zip.sha256`. Check the [22-file manifest](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent).
+- The [official kit](https://github.com/taejunoh/tomemybots/releases/tag/v0.2.0) now includes the Founder Guide and four additional examples. Use `tomemybots-0.2.0.zip` and `tomemybots-0.2.0.zip.sha256`. Check the [22-file manifest](https://github.com/taejunoh/tomemybots/blob/v0.2.0/QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent).
 
 ## Upgrading from v0.1.0
 
 Extract into a fresh directory. Keep your existing namespace and identities. Compare the new role instructions and skills with your saved versions, preserve local edits and review the changes before applying anything. Reuse existing resources only after verifying their identities in OpenBot. A collision blocker does not authorize overwriting a workspace. Run the [offline examples](QUICKSTART.md#manifest-derived-manual-recovery-and-readback) before choosing a different preset. No automatic migration or account change occurs.
 
-## Verification scope
+## v0.2.0 verification scope
 
 The packaged planner passed 33 tests on Python 3.11, 3.14 and 3.15. Five example scenarios produced reviewable proposals. Unknown inventory and name collisions produced the expected blockers. Every scenario kept installation unauthorized. Live provider eligibility, an OpenBot installation, model switching and billing require separate verification. Earlier trial results below apply to earlier versions only.
 

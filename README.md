@@ -6,7 +6,7 @@ Give your AI team a goal. Let them finish it.
 
 ToMeMyBots is an open-source starter kit for a ten-role engineering team in OpenBot. Tell the Founder Interface what you want in a direct chat. One person owns the outcome. A copy edit can finish with a single check. A data migration gets independent review, QA and a named acceptance decision.
 
-**[Install v0.2.0](QUICKSTART.md)** · [Founder Guide](docs/FOUNDER-GUIDE.md) · [Operating Guide](OPERATING-GUIDE.md) · [Release notes](RELEASE-NOTES.md)
+**[Install v0.2.1](QUICKSTART.md)** · [Founder Guide](docs/FOUNDER-GUIDE.md) · [Operating Guide](OPERATING-GUIDE.md) · [Release notes](RELEASE-NOTES.md)
 
 ## Preview a plan offline
 
@@ -72,11 +72,11 @@ Three reusable skills support that workflow. [Founder routing](skills/founder-ro
 
 [Search RepoFinch](optional/README.md) for up to three skill repositories by keyword, category, seven-day growth or total GitHub stars. Search terms stay out of the catalog request. The helper only returns candidates. You decide whether to review or install any of them.
 
-This add-on lives in the repository separately from the three core skills. Guided Bootstrap does not install it. The published v0.2.0 ZIP is unchanged.
+The [v0.2.1 installation ZIP](https://github.com/taejunoh/tomemybots/releases/download/v0.2.1/tomemybots-0.2.1.zip) includes this add-on under `optional/`. Guided Bootstrap registers only the three core skills after approval. [Enable RepoFinch for one agent](optional/README.md#install-for-one-agent) if you want discovery.
 
 ## Verification
 
-Run `python3 -B -m unittest -v test_plan` for offline checks. See [v0.2.0 verification scope](RELEASE-NOTES.md) for release coverage. Planner success grants no installation authority.
+Run `python3 -B -m unittest -v test_plan` for the planner and `python3 -B -m unittest discover -s optional -p "test_repofinch.py" -v` for offline discovery checks. See [v0.2.1 verification scope](RELEASE-NOTES.md) for release coverage. Planner success grants no installation authority.
 
 ### Earlier OpenBot trials
 

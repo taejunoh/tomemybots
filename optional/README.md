@@ -1,10 +1,10 @@
 # Optional skill · RepoFinch discovery
 
-Use [repofinch-skill-discovery](repofinch-skill-discovery/SKILL.md) to shortlist up to three repositories when someone asks for skill recommendations or an existing workflow has a recurring gap. The standard blueprint, planner, three core skills and installation procedure are unchanged. This add-on is available separately from the v0.2.0 release ZIP.
+Use [repofinch-skill-discovery](repofinch-skill-discovery/SKILL.md) to shortlist up to three repositories when someone asks for skill recommendations or an existing workflow has a recurring gap. The standard blueprint, planner, three core skills and installation procedure are unchanged. The v0.2.1 ZIP includes the add-on. Registration is opt-in.
 
 ## Try it before installation
 
-Use a reviewed checkout. From the repository root, run with Python 3.11 or later. No package installation or API key is required.
+From the verified kit directory or a reviewed checkout, run with Python 3.11 or later. No package installation or API key is required.
 
 ```sh
 python3 -B -m unittest discover -s optional -p 'test_repofinch.py' -v
@@ -15,7 +15,7 @@ The tests use synthetic data. The second command fetches [RepoFinch's public cat
 
 ## Install for one agent
 
-1. Inspect the two files in `optional/repofinch-skill-discovery/` at the commit you intend to use. Stage just that folder in the intended agent's approved workspace. Keep the script in its `scripts/` subdirectory.
+1. Inspect the two files in `optional/repofinch-skill-discovery/` in your verified kit. If the kit is already in the target agent’s approved workspace, use that folder directly. Otherwise stage only that folder in the target workspace. Keep the script in its `scripts/` subdirectory.
 2. In a direct chat with that agent, authorize only this registration and installation. Use the [native skill workflow](../OPERATING-GUIDE.md#native-skills) with the actual workspace-relative folder as `sourcePath`. Check for an existing revision before creating one. Read back registration and install the exact revision only if registration did not already enable it for that agent. Do not enable additional agents, routines or integrations.
 3. Verify the installed revision and both files. Ask the target agent to use the installed skill for “testing”, report up to three repository links and stop. Confirm the installed script actually ran. An empty search result is different from a failed fetch. To remove it, disable the skill on that agent through the Skills panel.
 
