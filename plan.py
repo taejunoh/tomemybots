@@ -14,6 +14,9 @@ from pathlib import Path
 ROLE_KEYS = ("founder-interface", "product", "engineering", "architecture", "design",
              "frontend", "backend", "platform", "review", "qa")
 FOUNDER = "founder-interface"
+PRESETS = ("standard", "codex", "claude", "hybrid", "custom")
+ASTRA = ("codex", "gpt-6.3-astra")
+OPUS = ("claude", "claude-opus-5-5")
 IMPLEMENTERS = ("frontend", "backend", "platform")
 KINDS = ("agent", "section", "channel")  # Also the order of the proposed actions.
 POLICY = {
@@ -126,7 +129,21 @@ def check_manifest(manifest):
 
 
 def check_scenario(scenario):
-    check_fields(scenario, ("namespace", "objective", "routes", "inventory", "reuse_founder_interface"), "scenario")
+    require(isinstance(scenario, dict), "scenario must be an object")
+    fields = ["namespace", "objective", "routes", "inventory", "reuse_founder_interface"]
+    preset = scenario.get("preset", "standard")
+    require(preset in PRESETS, f"preset must be one of: {', '.join(PRESETS)}")
+    if "preset" in scenario:
+        fields.append("preset")
+    if preset == "custom":
+        fields.append("custom_routes")
+    check_fields(scenario, fields, "scenario")
+    if preset == "custom":
+        check_fields(scenario["custom_routes"], ROLE_KEYS, "custom_routes")
+        for role, selection in scenario["custom_routes"].items():
+            check_fields(selection, ("provider", "model", "effort"), f"custom_routes.{role}")
+            for field, value in selection.items():
+                check_text(value, f"custom_routes.{role}.{field}")
     check_text(scenario["namespace"], "namespace")
     require(comparable(scenario["namespace"]), "namespace needs letters or digits")
     require(type(scenario["reuse_founder_interface"]) is bool, "reuse_founder_interface must be true or false")
@@ -167,13 +184,32 @@ def route_name(route):
     return route["provider"], route["model"]
 
 
-def choose_runtime(role, routes):
+def choose_runtime(role, scenario):
     """Use only routes that alone cover the role and are confirmed eligible without extra spend."""
-    matches = sorted((route for route in routes or []
+    matches = sorted((route for route in scenario["routes"] or []
                       if route["eligible"] and route["no_additional_spend"]
                       and set(role["capabilities"]) <= set(route["capabilities"])), key=route_name)
     if not matches:
         return None
+    preset = scenario.get("preset", "standard")
+    if preset != "standard":
+        key = role["key"]
+        if preset == "custom":
+            choice = scenario["custom_routes"][key]
+            primary, effort = route_name(choice), choice["effort"]
+        else:
+            primary = OPUS if preset == "claude" else ASTRA
+            effort = "high" if key in ("architecture", "review") else "medium"
+
+        # Each requested route must meet the entire role and effort on its own.
+        available = {route_name(r) for r in matches if effort in r["effort_options"]}
+        if primary not in available or (preset == "hybrid" and OPUS not in available):
+            return None
+        runtime = {"provider": primary[0], "model": primary[1], "effort": effort, "alternatives": []}
+        if preset == "hybrid":
+            runtime["manual_backup"] = {"provider": OPUS[0], "model": OPUS[1], "effort": effort}
+        return runtime
+
     return {
         "provider": matches[0]["provider"],
         "model": matches[0]["model"],
@@ -213,10 +249,11 @@ def find_blockers(manifest, scenario):
         block("routes_unknown", "Confirm which provider routes are eligible without extra spend.")
     else:
         uncovered = [role["key"] for role in manifest["roles"]
-                     if not reuses(role, scenario) and not choose_runtime(role, scenario["routes"])]
+                     if not reuses(role, scenario) and not choose_runtime(role, scenario)]
         if uncovered:
             block("role_not_covered", "Confirm an eligible route without extra spend that has every capability "
-                                      "of each listed role.", uncovered)
+                                      "of each listed role. Explicit presets require exact models and effort, "
+                                      "including the manual backup for hybrid.", uncovered)
     if scenario["inventory"] is None:
         block("inventory_unknown", "Read or list the existing names before anything is created.")
     else:
@@ -285,12 +322,15 @@ def build_actions(manifest, scenario, state):
                  "existing instructions, memories, work and permissions are preserved"],
                 runtime=None, **details)
             continue
+        checks = ["name", "instructions", "provider and model", "effort", "workspace access", "Computer Use off"]
+        if scenario.get("preset") == "hybrid":
+            checks.append("manual backup provider, model and effort, automatic fallback off")
         add("create", "agent", role,
             "The user approves this agent in a conversation they started, and any card the product shows. "
             "Creating an agent can start a first model turn, so check that first.",
             "Create the agent in the app with this name, instructions, provider, model and settings.",
-            ["name", "instructions", "provider and model", "effort", "workspace access", "Computer Use off"],
-            runtime=choose_runtime(role, scenario["routes"]), **details)
+            checks,
+            runtime=choose_runtime(role, scenario), **details)
     for section in manifest["sections"]:
         add("create", "section", section,
             "The user approves this section and its members.",
@@ -310,8 +350,15 @@ def build_plan(manifest, scenario):
     check_manifest(manifest)
     check_scenario(scenario)
     blockers = find_blockers(manifest, scenario)
+    preset = scenario.get("preset", "standard")
+    route_note = ("The first matching route by provider and model name is proposed. This is not a quality ranking."
+                  if preset == "standard" else "Explicit model and effort requirements must match eligible routes.")
+    if preset == "hybrid":
+        route_note += (" A manual backup is a proposal only. Check approval, scope, capacity and data boundaries "
+                       "before switching. Replace only the required step and restore the primary afterward.")
     return {
         "plan_version": 1,
+        "preset": preset,
         "status": BLOCKED if blockers else READY,
         "installation_authorized": False,
         "manifest": {"profile": manifest["profile"], "schema_version": manifest["schema_version"],
@@ -323,8 +370,8 @@ def build_plan(manifest, scenario):
         "policy": manifest["policy"],
         "notes": [
             "Routes and inventory come from the supplied scenario. This tool did not verify them.",
-            "The first matching route by provider and model name is proposed. This is not a quality ranking.",
-            "Roles stay separate agents when they share a provider. Implementation, review and QA need separate verdicts.",
+            route_note,
+            "Roles stay separate agents when they share a provider. When required, review and QA must be independent of implementation and each other.",
             "An effort of null means that the user decides it.",
         ],
         "actions": build_actions(manifest, scenario, "blocked" if blockers else "awaiting-user-approval"),

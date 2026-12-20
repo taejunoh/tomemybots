@@ -1,0 +1,17 @@
+{
+  "preset": "claude",
+  "namespace": "Example Workshop",
+  "objective": "Deliver and independently verify a small synthetic engineering change.",
+  "routes": [
+    {
+      "provider": "claude",
+      "model": "claude-opus-5-5",
+      "effort_options": ["medium", "high"],
+      "capabilities": ["coordination", "analysis", "code", "design", "runtime", "review", "verification"],
+      "eligible": true,
+      "no_additional_spend": true
+    }
+  ],
+  "inventory": [],
+  "reuse_founder_interface": false
+}

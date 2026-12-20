@@ -15,7 +15,7 @@ After [setup and verification](../QUICKSTART.md#review-approve-and-verify), open
 
 ## The Founder operating model
 
-**Manage the outcomes, not the agents.** As Founder, set the direction, explain what matters to users, and decide which tradeoffs and commitments you can accept. Give the team a way to tell whether the outcome is good enough. Routine decisions about who does the work and how to coordinate it belong with the team.
+**Set the outcome and the stopping point.** As Founder, set the direction, explain what matters to users, and decide which tradeoffs and commitments you can accept. Give the team a way to tell whether the outcome is good enough. Routine decisions about who does the work and how to coordinate it belong with the team.
 
 In the Standard blueprint, the Founder Interface is your primary contact. It turns your objective into an assignment with one accountable owner, makes sure your constraints travel with the work, and brings you decisions and a consolidated result in your original conversation. A simple question can stay in that conversation.
 
@@ -28,7 +28,13 @@ In the Standard blueprint, the Founder Interface is your primary contact. It tur
 
 When specialists coordinate directly through the team’s working channels, a question about an error state can go from Engineering to Design or Product with the relevant context intact. You can stay focused on decisions such as what the customer should see or which release matters more. When managing several coding agents yourself, you would otherwise have to relay those details, reconcile their answers, and collect the evidence.
 
-The implementer checks their own work first. Separate reviewer and QA owners then look for different problems. A reviewer might catch an unintended change to who can edit a record. QA might find that a valid edit fails when tried through the interface. Product uses both verdicts and the observed behavior to decide whether the result meets the agreed user need. The roles can share an eligible model route while keeping their owners and judgments separate. [Standard blueprint](../standard.json) · [Operating guide](../OPERATING-GUIDE.md)
+The implementer checks their own work first. For consequential work, separate reviewer and QA owners then look for different problems. A reviewer might catch an unintended change to who can edit a record. QA might find that a valid edit fails when tried through the interface. Product uses both verdicts and the observed behavior to decide whether the result meets the agreed user need. The roles can share an eligible model route while keeping their owners and judgments separate. [Standard blueprint](../standard.json) · [Operating guide](../OPERATING-GUIDE.md)
+
+### How much coordination does this need?
+
+For a label change, ask “Change the button to ‘Save booking’ and check that the full text fits on the phone screen.” One owner can return the observed result and close. A suggestion to redesign the form stays outside the request. For a booking conflict that loses entered data, add independent QA. For a change to who may read bookings, require separate review, QA and the designated acceptance decision.
+
+The [L0–L4 delivery paths](../OPERATING-GUIDE.md#choose-a-delivery-path) scale staffing to the consequences. A general review is optional unless required by that path, your request or existing controls. When required for ordinary work, it has one initial pass and at most one check of corrections. A repeated blocker goes to the owner for a bounded decision. Any unmet mandatory condition stays visible. The team stops when the agreed checks and designated acceptance are complete.
 
 ## Working with your Founder Interface
 
@@ -55,10 +61,10 @@ Follow up in the direct Founder Interface chat. Replace the details and add only
 | **Take ownership of an existing project.** Name the repository, known pain points, and behavior to preserve. | “Assess the appointment portal in its existing repository. Map the main user journeys, how it runs, and where it breaks. Keep the assessment read-only.” | The team traces the current behavior and relevant tests, then returns risks, unknowns, and a short roadmap. | Approve proposed changes separately. |
 | **Request an assessment.** State the decision it should inform and what evidence is available. | “Assess whether we can support 50 concurrent staff users. Use the current code and existing test evidence. Give me options and your confidence in each.” | The team inspects evidence, identifies gaps, and proposes checks or decisions. | Approve changes or new test environments separately as needed. |
 | **Review and approve a plan.** Identify the plan and any conditions. | “I approve the appointment form changes in the plan above, in the test workspace. Keep reminders and production deployment outside this scope.” | The Founder Interface records the authorization. Engineering coordinates the approved work and returns verification. | This message authorizes the named scope. |
-| **Delegate approved implementation.** Point to the agreed plan and evidence you expect. | “Proceed with the approved search improvement. Coordinate internally and show how the new results meet the agreed examples.” | Engineering assigns the implementer and verifiers. Product decides whether the result meets the criteria. | Covered by the cited approval within its scope. |
+| **Delegate approved implementation.** Point to the agreed plan and evidence you expect. | “Proceed with the approved search improvement. Coordinate internally and show how the new results meet the agreed examples.” | Engineering assigns the implementer and required verifiers. Product decides when designated. | Covered by the cited approval within its scope. |
 | **Improve UI or UX.** Describe where users struggle and give a sample journey. | “People miss the pickup confirmation on phones. Walk through the mobile flow and propose a small fix I can review.” | Design traces the experience, including errors and accessibility. Product returns proposed behavior and checks. | Approve the proposed change before implementation. |
 | **Improve performance, reliability, accessibility, or security.** Name the affected behavior, environment, and constraint. | “Assess why the portal loads slowly on office Wi-Fi. Measure in the test workspace and propose the smallest improvement with a target we can verify.” | The team establishes a baseline, explains likely causes and risks, and proposes evidence for the fix. | Approve changes and any exceptional access separately. |
-| **Investigate and resolve a bug.** Provide steps, expected behavior, and where the team may work. | “In the test workspace, Cancel sometimes submits a booking. Reproduce it, fix the cause within the form, and verify both buttons. Ask if the fix needs wider changes.” | Engineering reproduces the defect and prepares a narrow fix. Review and QA check the correction and related behavior. | This message authorizes the bounded fix. |
+| **Investigate and resolve a bug.** Provide steps, expected behavior, and where the team may work. | “In the test workspace, Cancel sometimes submits a booking. Reproduce it, fix the cause within the form, and verify both buttons. Ask if the fix needs wider changes.” | Engineering reproduces the defect and prepares a narrow fix. QA checks the correction and related behavior. | This message authorizes the bounded fix. |
 | **Get a Founder-level update.** Name the assignment and upcoming decision or deadline. | “Give me a Founder-level update on appointment search. What’s verified, what’s blocked, and what decision do you need from me?” | The Founder Interface reconciles the current record and returns outcome, evidence, risks, and next step. | Status request. |
 | **Give feedback on unsatisfactory work.** Describe what you observed and what success would look like. | “The confirmation still disappears after refresh. Compare this with the agreed criteria and propose a correction.” | The team reproduces the gap, checks whether the requirement or implementation needs correction, and explains what to verify again. | Diagnosis and proposal only. To request the fix, confirm it is covered by the existing scope or approve the change separately. |
 | **Review completed work.** Identify the assignment and decision you’re making. | “Show me the final revision, independent review and QA verdicts, Product’s decision, and any checks that are still open.” | The Founder Interface gives one delivery report with evidence and known limits. | Review request. Authorize deployment or release separately when applicable. |
@@ -96,7 +102,7 @@ The read-only assessment helps the team preserve working behavior. A roadmap can
 
 ## Managing multiple projects
 
-One Standard team can use its existing Product and Delivery channels for several initiatives where the approved workspaces and tools permit it. ToMeMyBots defines role responsibilities, assignment checkpoints, and coordination rules. The following practices are manual. ToMeMyBots v0.1.0 does not provide an automatic portfolio tracker, scheduler, or enforced project isolation.
+One Standard team can use its existing Product and Delivery channels for several initiatives where the approved workspaces and tools permit it. ToMeMyBots defines role responsibilities, assignment checkpoints, and coordination rules. The following practices are manual. ToMeMyBots v0.2.0 does not provide an automatic portfolio tracker, scheduler, or enforced project isolation.
 
 - Give each initiative a project name, named repository, approved workspace, and assignment reference. Start a separate direct conversation when it helps keep context distinct. Resume each assignment in its original conversation where possible.
 - Set requirements and approval scope per project. Ask a delivery owner to record the repository, branch or working copy, permitted writes, owner, and current candidate. Check actual access in OpenBot if you need project separation. A project name or channel does not change permissions.
@@ -115,12 +121,12 @@ Autonomy is permission to make routine decisions inside an assignment. Tool perm
 
 Agree on what you should be able to observe before the work begins. “A booking conflict keeps entered information and lets the user choose another time” gives Product and QA something they can check. “Make booking friendlier” gives them a direction that still needs criteria.
 
-For substantive delivery, ask for one report that connects these pieces.
+Ask for one report covering only the applicable items. A simple saved edit may need just the first two.
 
 1. **The approved outcome and candidate.** Look for the criteria, what changed, and the exact revision or file hashes checked.
 2. **The implementer’s checks.** Ask how they exercised the way a user or caller normally uses the change and what happened.
-3. **Independent review and QA.** Look for separate verdicts on that same candidate, what each checked, and how any findings were resolved. After a correction, renew affected checks on the corrected candidate.
-4. **Product acceptance.** Look for the Product Lead’s decision against the agreed criteria and evidence. You still own reserved decisions such as a production rollout.
+3. **Independent review and QA when required.** Look for separate verdicts on that same candidate, what each checked, and how any findings were resolved. After a correction, renew affected checks on the corrected candidate.
+4. **Product acceptance when designated.** Look for the Product Lead’s decision against the agreed criteria and evidence. You still own reserved decisions such as a production rollout.
 5. **Remaining limits.** Look for failed, skipped, and unavailable checks, the environment that was used, and any next decision. A test command can succeed while exercising few or none of the important cases.
 
 Proportion the effort to the consequences. For a typo, proofreading the saved change and checking any edited link may be enough. For a booking fix, exercise both a normal booking and the conflict path. For sensitive or irreversible actions, agree on stronger evidence and controls before authorizing the work. [Delivery verification](../skills/delivery-verification/SKILL.md)
@@ -129,13 +135,22 @@ Proportion the effort to the consequences. For a typo, proofreading the saved ch
 
 When a conversation ends unexpectedly, a provider limit is reached, a handoff goes missing, or the evidence is incomplete, ask the Founder Interface to reopen the existing assignment in its original conversation where possible. Have the owner check the persisted files, approval, latest candidate, completed checks, and next unresolved action. A checkpoint is a saved record of those details. If a write might have succeeded, read the current state before retrying.
 
-If provider usage is exhausted, preserve or recover the checkpoint when access is available. Resume after the limit lifts or evaluate an eligible alternative within your approved settings. Automatic fallback and paid routing are disabled by default. If a report says “complete” without evidence, ask which candidate was verified and which checks ran. Reconcile missing handoffs and run the missing checks within the existing authorization. Reconfirm scope if access, project state, or the approval changed.
+If provider usage is exhausted, preserve or recover the checkpoint when access is available. Resume after the limit lifts or evaluate an eligible alternative within your approved settings. Automatic fallback and paid routing are disabled by default. Use the [manual routing and recovery rules](../OPERATING-GUIDE.md#continue-without-duplicating-work) for a single affected step. The [model presets](../QUICKSTART.md#model-presets) describe setup choices. If a report says “complete” without evidence, ask which candidate was verified and which checks ran. Reconcile missing handoffs and run the missing checks within the existing authorization. Reconfirm scope if access, project state, or the approval changed.
 
-A lab walkthrough exercised manual same-conversation continuation for setup and channel placement. Automatic recovery from interruptions remains unverified. For installation problems, use the [Quick Start recovery and readback](../QUICKSTART.md#manual-fallback-and-readback). For assignments, follow the checkpoint and handoff procedures in [Founder routing](../skills/founder-routing/SKILL.md) and [Engineering delivery](../skills/engineering-delivery/SKILL.md). [Release notes and verification limits](../RELEASE-NOTES.md)
+A lab walkthrough exercised manual same-conversation continuation for setup and channel placement. Automatic recovery from interruptions remains unverified. For installation problems, use the [Quick Start recovery and readback](../QUICKSTART.md#manifest-derived-manual-recovery-and-readback). For assignments, follow the checkpoint and handoff procedures in [Founder routing](../skills/founder-routing/SKILL.md) and [Engineering delivery](../skills/engineering-delivery/SKILL.md). [Release notes and verification limits](../RELEASE-NOTES.md)
 
 ## Improving your organization
 
-After several assignments, compare where time and attention went with what the work needed. Use actual handoffs, approval requests, test results, and failures to decide what to change.
+For a first comparison, observe five ordinary assignments over a defined period. Keep staffing, model routes, verification scope and handoffs stable while trying the stopping rule. Include unavoidable switches and mark them separately. Use existing records. Treat a small sample as a baseline. Evaluate staffing and handoff changes separately later.
+
+| Question | Evidence to compare |
+| --- | --- |
+| Did work finish? | Accepted outcomes divided by all starts, including blocked and ongoing work in the denominator. Count unapproved scope additions and manual rescues separately. |
+| Was the result reliable? | First-pass acceptance and pre-acceptance corrections per assignment receiving a first verdict. Count accepted work reopened for an original defect separately, using equal follow-up windows. Exclude new requests. |
+| Did coordination help? | Compare elapsed time through acceptance, handoff waits, review rounds, substantiated blockers, missed defects and recurring failures by task type. Track unfinished work and its age. |
+| Was it economical? | Compare similar tasks and include retries, preparation and review. Report usage, billed cost and measured human time separately. Leave missing observations unknown. |
+
+These measures never add acceptance requirements. A retrospective or skill change is a separate decision after delivery.
 
 - If you repeatedly relay the same details or resolve routine sequencing, clarify the owner, working channel, or acceptance criteria. Ask specialists to resolve routine dependencies directly.
 - If people repeat the same reliable procedure across assignments, try capturing it in a reusable skill. Review the proposal, approve the revision, and observe whether it is used correctly. If a role rarely contributes a distinct decision or check, change when you involve it while preserving independent judgments where they matter.

@@ -1,0 +1,37 @@
+{
+  "preset": "custom",
+  "namespace": "Example Workshop",
+  "objective": "Deliver and independently verify a small synthetic engineering change.",
+  "routes": [
+    {
+      "provider": "fixture-provider",
+      "model": "generalist",
+      "effort_options": ["medium", "high"],
+      "capabilities": ["coordination", "analysis", "code", "design", "runtime", "review", "verification"],
+      "eligible": true,
+      "no_additional_spend": true
+    },
+    {
+      "provider": "fixture-provider-b",
+      "model": "specialist",
+      "effort_options": ["medium", "high"],
+      "capabilities": ["coordination", "analysis", "code", "design", "runtime", "review", "verification"],
+      "eligible": true,
+      "no_additional_spend": true
+    }
+  ],
+  "inventory": [],
+  "reuse_founder_interface": false,
+  "custom_routes": {
+    "founder-interface": {"provider": "fixture-provider", "model": "generalist", "effort": "medium"},
+    "product": {"provider": "fixture-provider", "model": "generalist", "effort": "medium"},
+    "engineering": {"provider": "fixture-provider", "model": "generalist", "effort": "medium"},
+    "architecture": {"provider": "fixture-provider", "model": "generalist", "effort": "medium"},
+    "design": {"provider": "fixture-provider", "model": "generalist", "effort": "medium"},
+    "frontend": {"provider": "fixture-provider", "model": "generalist", "effort": "medium"},
+    "backend": {"provider": "fixture-provider", "model": "generalist", "effort": "medium"},
+    "platform": {"provider": "fixture-provider", "model": "generalist", "effort": "medium"},
+    "review": {"provider": "fixture-provider-b", "model": "specialist", "effort": "high"},
+    "qa": {"provider": "fixture-provider-b", "model": "specialist", "effort": "high"}
+  }
+}

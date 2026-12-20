@@ -1,10 +1,27 @@
-# ToMeMyBots v0.1.0
+# ToMeMyBots v0.2.0 — Efficient Agent Orchestration
+
+- Choose Standard, Codex, Claude, Hybrid or Custom in the offline planner. Existing scenarios without a preset use Standard. Hybrid proposes a manual alternate and keeps automatic fallback off.
+- Select only the roles the work requires. Define the outcome once, cap ordinary review, and finish when required checks and acceptance pass. Keep independent checks for consequential changes.
+- Track completion across all started work, including blocked items. Report residual risks separately from blockers.
+- The [official kit](https://github.com/taejunoh/tomemybots/releases/tag/v0.2.0) now includes the Founder Guide and four additional examples. Use `tomemybots-0.2.0.zip` and `tomemybots-0.2.0.zip.sha256`. Check the [22-file manifest](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent).
+
+## Upgrading from v0.1.0
+
+Extract into a fresh directory. Keep your existing namespace and identities. Compare the new role instructions and skills with your saved versions, preserve local edits and review the changes before applying anything. Reuse existing resources only after verifying their identities in OpenBot. A collision blocker does not authorize overwriting a workspace. Run the [offline examples](QUICKSTART.md#manifest-derived-manual-recovery-and-readback) before choosing a different preset. No automatic migration or account change occurs.
+
+## Verification scope
+
+The packaged planner passed 33 tests on Python 3.11, 3.14 and 3.15. Five example scenarios produced reviewable proposals. Unknown inventory and name collisions produced the expected blockers. Every scenario kept installation unauthorized. Live provider eligibility, an OpenBot installation, model switching and billing require separate verification. Earlier trial results below apply to earlier versions only.
+
+---
+
+## Historical release · v0.1.0
 
 This release includes the Standard ten-role blueprint, Guided Bootstrap, the deterministic planner and manual fallback, three reusable skills, and the synthetic status-tally CLI exercise. Product and Delivery are the two working channels.
 
 ## Source and install kit
 
-The repository source includes the Founder Guide and its navigation links. The custom `tomemybots-0.1.0.zip` install kit omits the Founder Guide and contains the 17 files listed in [Quick Start](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). GitHub’s generated source archives contain the repository tree. Use the custom install kit and its matching `tomemybots-0.1.0.zip.sha256` for Guided Bootstrap.
+The repository source includes the Founder Guide and its navigation links. The custom `tomemybots-0.1.0.zip` install kit omits the Founder Guide and contains the 17 files listed in [v0.1.0 Quick Start](https://github.com/taejunoh/tomemybots/blob/v0.1.0/QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). GitHub’s generated source archives contain the repository tree. Use the custom install kit and its matching `tomemybots-0.1.0.zip.sha256` for Guided Bootstrap.
 
 The clean-room delivery exercise, existing-organization walkthrough, and targeted local acquisition test describe earlier kits tested under the former CrewRoot name.
 

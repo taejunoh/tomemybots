@@ -2,15 +2,34 @@
 
 **Your idea. One call away.**
 
-An open-source starter kit for building your own AI organization.
+Give your AI team a goal. Let them finish it.
 
-Start by sharing your goal with your Founder Interface in a direct chat. The team coordinates the implementation, reviews and tests it independently, and brings back the evidence and Product’s acceptance decision.
+ToMeMyBots is an open-source starter kit for a ten-role engineering team in OpenBot. Tell the Founder Interface what you want in a direct chat. One person owns the outcome. A copy edit can finish with a single check. A data migration gets independent review, QA and a named acceptance decision.
 
-ToMeMyBots gives founders one place to set direction and make decisions while Product and Engineering own the work. It runs in OpenBot with an existing eligible AI subscription. One eligible subscription can cover all ten roles. Paid API routing is optional and off by default.
+**[Install v0.2.0](QUICKSTART.md)** · [Founder Guide](docs/FOUNDER-GUIDE.md) · [Operating Guide](OPERATING-GUIDE.md) · [Release notes](RELEASE-NOTES.md)
 
-**[Start with Quick Start](QUICKSTART.md).** Give your OpenBot agent the pinned GitHub release URL. Ask it to stage and verify the kit, then present a plan for your approval. Guided Bootstrap asks zero to three essential questions based on what it already knows. A deterministic Python planner uses the Standard blueprint and environment facts to propose roles, routes, permissions and setup steps. Review the plan before authorizing any installation.
+## Preview a plan offline
 
-**[Read the Founder Guide](docs/FOUNDER-GUIDE.md)** after setup to plan work, make decisions, and review verified results.
+Run from the extracted kit or a checkout with Python 3.11+. The planner uses the standard library, makes no network calls and never provisions resources.
+
+```sh
+python3 -B plan.py standard.json scenarios/single-provider.json
+python3 -B plan.py standard.json scenarios/hybrid.json
+```
+
+The samples use fictional inventory and example eligibility. For a real install, Guided Bootstrap asks up to three essential questions and presents one plan for your approval. Keep paid routing and automatic fallback off.
+
+## Pick a model preset
+
+| Preset | Starting point |
+|---|---|
+| [Standard](scenarios/single-provider.json) | Default. One eligible subscription can cover the entire team. |
+| [Codex](scenarios/codex.json) | GPT-6.3 Astra for new agents. |
+| [Claude](scenarios/claude.json) | Claude Opus 5.5 for new agents. |
+| [Hybrid](scenarios/hybrid.json) | Astra with Opus as a manual alternate for an authorized step. |
+| [Custom](scenarios/custom.json) | Specify the provider, model and effort for each role. |
+
+The three named provider presets use High for Software Architect and Independent Reviewer, Medium for the other eight roles. The planner checks supplied eligibility, capabilities, effort and spend constraints. Verify those facts in your own account. [Preset inputs and examples](QUICKSTART.md#model-presets)
 
 ## The ten-role team
 
@@ -42,14 +61,18 @@ flowchart TD
 
 ## How delivery works
 
-1. **Agree on the outcome.** The Founder Interface captures your objective and routes it to Product for observable acceptance criteria.
-2. **Implement and self-check.** The Engineering Lead assigns an implementer, who runs the relevant checks. Engineering records the exact revision or file hashes for verification.
-3. **Review and test independently.** A separate reviewer checks the change and its risks. QA separately runs the acceptance checks against the same candidate. Engineering sends the result and both verdicts back to the Founder Interface.
-4. **Accept and report.** Product records its decision against that evidence. The Founder Interface returns the verified result and any open issues to you.
+1. **Agree on the finish line.** Capture the requested result, applicable checks and who may accept it. Reuse facts already supplied.
+2. **Choose the smallest team.** L0 runs an existing check. L1 is a reversible single-owner edit. L2 adds independent QA for a bounded fix. L3 coordinates dependent components. L4 protects high-impact changes with separate implementation, review and QA.
+3. **Resolve blockers.** Tie each blocker to a failed requirement or material risk. Where ordinary review is required, cap it at one pass and one focused correction check. Keep unmet mandatory checks visible.
+4. **Return evidence and stop.** Report the exact result and any residual risk. A suggestion stays optional unless separately authorized.
 
 Three reusable skills support that workflow. [Founder routing](skills/founder-routing/SKILL.md) scopes and resumes assignments. [Engineering delivery](skills/engineering-delivery/SKILL.md) coordinates implementation and handoffs. [Delivery verification](skills/delivery-verification/SKILL.md) defines executable checks and captures separate verdicts.
 
-## What was tested
+## Verification
+
+Run `python3 -B -m unittest -v test_plan` for offline checks. See [v0.2.0 verification scope](RELEASE-NOTES.md) for release coverage. Planner success grants no installation authority.
+
+### Earlier OpenBot trials
 
 A clean-room trial of the earlier kit under a separate macOS user used one existing eligible Codex subscription. Setup asked two questions, reused the bootstrap agent, added nine specialists, and registered three skills. The synthetic CLI exercise passed four cases, failed the deliberate negative control, then passed all four again. The technical verdicts and Product acceptance reached the original chat. **9 minutes 2 seconds** elapsed from the first offline check to final verification of that synthetic delivery. Installation time was unrecorded.
 

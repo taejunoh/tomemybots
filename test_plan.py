@@ -1,4 +1,4 @@
-"""Offline planner checks. Providers, models and names are fictional."""
+"""Offline planner checks. All supplied eligibility, capability and cost data are synthetic."""
 import ast
 import copy
 import json
@@ -79,6 +79,111 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(first, result(routes=routes[::-1], inventory=inventory[::-1]))
         chosen = agents(first)["qa"]["runtime"]
         self.assertEqual((chosen["provider"], chosen["model"], len(chosen["alternatives"])), ("a", "one", 2))
+
+
+def example(name):
+    return json.loads((HERE / "scenarios" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+class PresetTests(unittest.TestCase):
+    def test_omitted_preset_means_standard(self):
+        self.assertEqual(result(), result(preset="standard"))
+        self.assertEqual(result()["preset"], "standard")
+
+    def test_named_presets_select_exact_models_and_effort(self):
+        routes = example("hybrid")["routes"] + [route("aaa")]
+        for preset in ("codex", "claude", "hybrid"):
+            with self.subTest(preset):
+                output = result(preset=preset, routes=routes)
+                self.assertEqual(output, result(preset=preset, routes=routes[::-1]))
+                self.assertEqual(output["preset"], preset)
+                self.assertEqual(output["status"], "ready-for-user-review")
+                self.assertFalse(output["policy"]["automatic_fallback"])
+                self.assertFalse(output["installation_authorized"])
+                self.assertEqual(len(agents(output)), 10)
+                for key, action in agents(output).items():
+                    effort = "high" if key in {"architecture", "review"} else "medium"
+                    codex = {"provider": "codex", "model": "gpt-6.3-astra", "effort": effort}
+                    claude = {"provider": "claude", "model": "claude-opus-5-5", "effort": effort}
+                    expected = {**(claude if preset == "claude" else codex), "alternatives": []}
+                    if preset == "hybrid":
+                        expected["manual_backup"] = claude
+                    self.assertEqual(action["runtime"], expected)
+
+    def test_hybrid_requires_both_routes_without_substitution(self):
+        for index in (0, 1):
+            for change in ({"eligible": False}, {"no_additional_spend": False},
+                           {"provider": "wrong-provider"}, {"model": "wrong-model"},
+                           {"capabilities": ["analysis"]}):
+                with self.subTest(index=index, change=change):
+                    routes = example("hybrid")["routes"]
+                    routes[index].update(change)
+                    output = result(preset="hybrid", routes=routes + [route("aaa")])
+                    self.assertEqual(codes(output), ["role_not_covered"])
+                    self.assertIsNone(agents(output)["review"]["runtime"])
+                    self.assertTrue(all(a["state"] == "blocked" for a in output["actions"]))
+
+    def test_unsupported_effort_blocks_only_affected_roles(self):
+        for preset in ("codex", "claude", "hybrid"):
+            for entry in example(preset)["routes"]:
+                with self.subTest(preset=preset, provider=entry["provider"]):
+                    data = example(preset)
+                    for candidate in data["routes"]:
+                        if candidate["provider"] == entry["provider"]:
+                            candidate["effort_options"] = ["medium"]
+                    output = build_plan(MANIFEST, data)
+                    self.assertEqual(codes(output), ["role_not_covered"])
+                    self.assertEqual(output["blockers"][0]["items"], ["architecture", "review"])
+                    self.assertIsNotNone(agents(output)["qa"]["runtime"])
+
+    def test_custom_uses_the_exact_role_choices(self):
+        data = example("custom")
+        before = copy.deepcopy(data)
+        output = build_plan(MANIFEST, data)
+        self.assertEqual(data, before)
+        self.assertEqual(output["status"], "ready-for-user-review")
+        for key, role in agents(output).items():
+            self.assertEqual(role["runtime"], {**data["custom_routes"][key], "alternatives": []})
+        data["routes"].reverse()
+        self.assertEqual(output, build_plan(MANIFEST, data))
+
+    def test_custom_never_substitutes_an_unrequested_route(self):
+        for change in ({"eligible": False}, {"no_additional_spend": False}, {"effort_options": []},
+                       {"capabilities": ["code"]}, {"model": "different"}):
+            with self.subTest(change=change):
+                data = example("custom")
+                data["routes"][1].update(change)
+                output = build_plan(MANIFEST, data)
+                self.assertEqual(codes(output), ["role_not_covered"])
+                self.assertEqual(output["blockers"][0]["items"], ["review", "qa"])
+                self.assertIsNone(agents(output)["qa"]["runtime"])
+
+    def test_preset_input_is_strict(self):
+        custom = example("custom")["custom_routes"]
+        for preset in ("unknown", "Hybrid", [], None, True, "custom"):
+            with self.subTest(preset=preset), self.assertRaises(Invalid):
+                result(preset=preset)
+        with self.assertRaises(Invalid):
+            result(preset="standard", custom_routes=custom)
+        for overrides in (None, [], {}, {**custom, "extra": custom["qa"]},
+                          {k: v for k, v in custom.items() if k != "review"},
+                          {**custom, "qa": {"model": "x"}},
+                          {**custom, "qa": {**custom["qa"], "account_id": "secret"}},
+                          {**custom, "qa": {**custom["qa"], "effort": False}}):
+            with self.subTest(overrides=overrides), self.assertRaises(Invalid):
+                result(preset="custom", custom_routes=overrides)
+
+    def test_presets_respect_unknown_routes_and_existing_identity(self):
+        for preset in ("codex", "claude", "hybrid", "custom"):
+            with self.subTest(preset=preset):
+                data = example(preset)
+                output = build_plan(MANIFEST, {**data, "routes": None})
+                self.assertEqual(codes(output), ["routes_unknown"])
+                self.assertEqual([q["about"] for q in output["questions"]], ["routes"])
+                data.update(reuse_founder_interface=True, inventory=[{"kind": "agent", "name": "Existing"}])
+                output = build_plan(MANIFEST, data)
+                self.assertEqual(codes(output), ["founder_identity_unconfirmed"])
+                self.assertIsNone(agents(output)["founder-interface"]["runtime"])
 
 
 class UnknownTests(unittest.TestCase):
@@ -262,6 +367,13 @@ class CommandTests(unittest.TestCase):
     def run_plan(self, *arguments, cwd=HERE):
         return subprocess.run([sys.executable, "-B", str(HERE / "plan.py"), *map(str, arguments)],
                               cwd=cwd, capture_output=True, timeout=30)
+
+    def test_packaged_examples(self):
+        for name in ("single-provider", "codex", "claude", "hybrid", "custom", "collision", "unknown"):
+            with self.subTest(name=name):
+                done = self.run_plan(HERE / "standard.json", HERE / "scenarios" / f"{name}.json")
+                self.assertEqual(done.returncode, 3 if name in ("collision", "unknown") else 0, done.stderr)
+                self.assertEqual(json.loads(done.stdout), build_plan(MANIFEST, example(name)))
 
     def test_output_is_repeatable_and_nothing_is_written(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -2,9 +2,9 @@
 
 ## Before you start
 
-Use a fresh OpenBot workspace where you are authorized to create agents and channels. Review the [OpenBot license and provider terms](REFERENCES.md) for your intended use. The clean-room run used the locally installed OpenBot app in a separate standard macOS user account. The host bundle was verified as 0.83.0. The lab's version readback was not recorded in the exercise archive. From OpenBot's initial setup, the operator chose **Start new on this computer** and **Use my AI subscription** and connected only their existing eligible Codex subscription. The synthetic delivery exercise used Python 3.9.6 and standard-library modules. For the ToMeMyBots planner, use Python 3.11 or newer, the supported baseline for this package.
+Use Python 3.11 or newer and a fresh OpenBot workspace where you can create agents and channels. Check the runtime and model access shown inside OpenBot for your chosen [preset](#model-presets). Keep paid routing and automatic fallback off. Review the [platform and provider terms](REFERENCES.md).
 
-Check the Codex runtime shown in OpenBot before provisioning. In the clean-room run, OpenBot rejected Codex CLI 0.142.5 and required 0.156.0 or later. For an OpenBot-managed runtime, use **Check for updates** or **Download** where offered. For a user-managed CLI, update it using its original install method. Read back the version in OpenBot because it can select a different executable from the terminal. Model and subscription availability can vary. Keep paid API routing and fallback disabled by default. [Runtime setup and selection](https://github.com/nightly-labs/openbot/blob/v0.83.0/docs/architecture/providers.md#L415-L474)
+Already have a team? Follow the [upgrade guide](RELEASE-NOTES.md#upgrading-from-v010) to compare instructions and preserve existing identities.
 
 <a id="guided-bootstrap"></a>
 
@@ -12,24 +12,24 @@ Check the Codex runtime shown in OpenBot before provisioning. In the clean-room 
 
 Open a direct chat with a bootstrap agent on your eligible subscription. Give it workspace-only access and leave Computer Use and Local Scripts off. The agent needs a regular shell with HTTPS access to public GitHub, permission to write inside its own workspace, and Python 3.11 or newer for the planner.
 
-Paste this request and add a goal if you have one.
+Paste this request and optionally add your goal and preferred preset. Standard works with one eligible subscription.
 
 ```text
 Help me set up my AI engineering team using ToMeMyBots:
-https://github.com/taejunoh/tomemybots/releases/tag/v0.1.0
+https://github.com/taejunoh/tomemybots/releases/tag/v0.2.0
 
 Follow the tagged Quick Start's acquisition instructions. Download the official ZIP and matching SHA-256 file into your approved workspace. Verify the checksum and archive contents before extracting into a new folder. Read README.md and follow BOOTSTRAP.md. Use my eligible subscription, ask only essential questions, and show me the installation plan for approval before provisioning.
 ```
 
-The [official v0.1.0 OpenBot smoke test](RELEASE-NOTES.md#official-v010-openbot-smoke-test) verified anonymous HTTPS acquisition, the checksum, all 17 package files, and read-only planning in 4 minutes 11 seconds. The actual environment plan correctly blocked on existing name collisions and a separate Founder Interface identity check. No provisioning was authorized or performed. If the release or the shell is unavailable, permissions prevent a required check, or verification fails, stop acquisition and use the [manual ZIP fallback](#manual-zip-fallback) with a verified copy.
+The installation kit includes the Founder Guide and seven example scenarios. If the release or the shell is unavailable, permissions prevent a required check, or verification fails, stop acquisition and use the [manual ZIP fallback](#manual-zip-fallback) with a verified copy.
 
 ### Acquisition instructions for the bootstrap agent
 
-Read this section from the repository at tag `v0.1.0` before downloading or extracting either asset. Use the file list below to check the ZIP.
+Read this section from the repository at tag `v0.2.0` before downloading or extracting either asset. Use the file list below to check the ZIP.
 
-1. Resolve the pinned `taejunoh/tomemybots` release tagged `v0.1.0`. Public GitHub release metadata is available at `https://api.github.com/repos/taejunoh/tomemybots/releases/tags/v0.1.0`. Require the published release and these two uploaded assets from it: `tomemybots-0.1.0.zip` and `tomemybots-0.1.0.zip.sha256`. Use their HTTPS download URLs from the release metadata and verify redirect destinations are GitHub release-asset hosts. Reject draft or prerelease records, source snapshots, mirrors, and substituted assets. Record the tag, asset URLs and digest.
-2. Stage the downloads inside the approved workspace. Require a single valid SHA-256 record for `tomemybots-0.1.0.zip` and match it to the downloaded bytes before extraction or execution. Stop on a missing asset, unexpected response, or digest mismatch. Credentials, new integrations and broader filesystem access are unnecessary for a public release.
-3. Inspect the whole ZIP before extracting. Require exactly the 17 regular files listed below once each, with relative forward-slash paths. Reject absolute or parent paths, backslashes, symlinks, duplicate or unexpected entries, special files, malformed ZIP data, and CRC errors. Limit the ZIP to 256 KiB and total expanded content to 512 KiB. Extract only after all checks pass, using an exclusively created directory under the approved workspace with no symlinked parent components. Use exclusive file creation. On a collision preserve all existing bytes, and either use a separate fresh destination or stop. Treat a partial stage as unverified.
+1. Resolve the pinned `taejunoh/tomemybots` release tagged `v0.2.0`. Public GitHub release metadata is available at `https://api.github.com/repos/taejunoh/tomemybots/releases/tags/v0.2.0`. Require the published release and these two uploaded assets from it: `tomemybots-0.2.0.zip` and `tomemybots-0.2.0.zip.sha256`. Use their HTTPS download URLs from the release metadata and verify redirect destinations are GitHub release-asset hosts. Reject draft or prerelease records, source snapshots, mirrors, and substituted assets. Record the tag, asset URLs and digest.
+2. Stage the downloads inside the approved workspace. Require a single valid SHA-256 record for `tomemybots-0.2.0.zip` and match it to the downloaded bytes before extraction or execution. Stop on a missing asset, unexpected response, or digest mismatch. Credentials, new integrations and broader filesystem access are unnecessary for a public release.
+3. Inspect the whole ZIP before extracting. Require exactly the 22 regular files listed below once each, with relative forward-slash paths. Reject absolute or parent paths, backslashes, symlinks, duplicate or unexpected entries, special files, malformed ZIP data, and CRC errors. Limit the ZIP to 256 KiB and total expanded content to 512 KiB. Extract only after all checks pass, using an exclusively created directory under the approved workspace with no symlinked parent components. Use exclusive file creation. On a collision preserve all existing bytes, and either use a separate fresh destination or stop. Treat a partial stage as unverified.
 4. Read the extracted README and bootstrap guide and run the planner from the extracted kit directory. Use actual, verified environment facts for the proposal. Existing resources may block the plan until their exact identities are confirmed. The planner has no authority to provision. Continue through [plan review](#review-approve-and-verify) in the original chat. Use the verified directory as the kit location, with skill paths relative to the workspace root as shown in the [fallback examples](#manual-zip-fallback).
 5. For continuation, save the release tag, asset URLs, verified ZIP and file hashes, workspace-relative kit location and plan status in a workspace-local checkpoint. In the original chat, recheck the recorded archive and file hashes before reuse. Reuse an intact kit and still-current plan. If the files cannot be verified, reacquire in a fresh directory or switch to the ZIP fallback. If the actual inventory or authority may have changed, read it back and update the proposal before any missing write. A checkpoint carries no provisioning authority.
 
@@ -44,8 +44,13 @@ README.md
 REFERENCES.md
 RELEASE-NOTES.md
 SECURITY.md
+docs/FOUNDER-GUIDE.md
 plan.py
+scenarios/claude.json
+scenarios/codex.json
 scenarios/collision.json
+scenarios/custom.json
+scenarios/hybrid.json
 scenarios/single-provider.json
 scenarios/unknown.json
 skills/delivery-verification/SKILL.md
@@ -57,12 +62,12 @@ test_plan.py
 
 ## Manual ZIP fallback
 
-1. In a direct chat, use a bootstrap agent on your eligible subscription with workspace-only access and Computer Use and Local Scripts off. Obtain the verified ZIP and its matching checksum from the same release. On macOS, place them together and run `shasum -a 256 -c tomemybots-0.1.0.zip.sha256`. Continue only if the expected ZIP reports `OK`. Apply the same archive-entry checks before extraction.
+1. In a direct chat, use a bootstrap agent on your eligible subscription with workspace-only access and Computer Use and Local Scripts off. Obtain the verified ZIP and its matching checksum from the same release. On macOS, place them together and run `shasum -a 256 -c tomemybots-0.2.0.zip.sha256`. Continue only if the expected ZIP reports `OK`. Apply the same archive-entry checks before extraction.
 2. Extract into a new, unused folder inside **the bootstrap agent's own approved workspace**. The kit directory is the one containing `README.md`, `BOOTSTRAP.md`, `standard.json`, `plan.py`, `scenarios/`, and `skills/`. Keep them together. You can also place the verified contents directly in an empty workspace root.
 
    | Kit location inside the agent workspace | Planner working directory | Example `sourcePath` for skill registration |
    | --- | --- | --- |
-   | `tomemybots-0.1.0/` | `tomemybots-0.1.0/` | `tomemybots-0.1.0/skills/founder-routing` |
+   | `tomemybots-0.2.0/` | `tomemybots-0.2.0/` | `tomemybots-0.2.0/skills/founder-routing` |
    | Workspace root | Workspace root | `skills/founder-routing` |
 
    Run planner commands from the kit directory. Skill registration paths are always relative to the agent's **workspace root**, even when the planner runs in a subfolder. Use the actual folder name if it differs.
@@ -74,6 +79,22 @@ test_plan.py
    ```
 
    If the agent needs help finding the kit, give it the workspace-relative folder path. If it cannot load the instructions, paste the [complete guided prompt](BOOTSTRAP.md#complete-guided-prompt) into the same chat after confirming it can access the kit. State any approval to reuse the exact bootstrap agent as Founder Interface. Choose a short unique namespace such as `TMB` and preserve the stable role keys. For an existing setup, retain its original namespace during recovery.
+
+## Model presets
+
+Use an example as a template for a private environment file. Replace its objective, namespace, inventory and route facts. Example model identifiers describe expected input, not a live catalog or an entitlement check. Set unknown routes to `null` and let the planner report the blocker.
+
+| Scenario field | Example file | Selection |
+|---|---|---|
+| Omit `preset` or use `"standard"` | [single-provider](scenarios/single-provider.json) | First eligible route in provider/model sort order for each role. Medium when supported, otherwise review effort manually. |
+| `"codex"` | [codex](scenarios/codex.json) | `codex` / `gpt-6.3-astra` |
+| `"claude"` | [claude](scenarios/claude.json) | `claude` / `claude-opus-5-5` |
+| `"hybrid"` | [hybrid](scenarios/hybrid.json) | Codex primary and Claude manual backup. Both need confirmed coverage. |
+| `"custom"` | [custom](scenarios/custom.json) | Supply `custom_routes` keyed by all ten stable role keys. Each value specifies `provider`, `model` and `effort`. |
+
+Codex, Claude and Hybrid require `high` for `architecture` and `review`, and `medium` for other new agents. An existing Founder Interface proposed for reuse keeps its own route pending identity and capability checks. Use only routes confirmed eligible without additional spend. A missing required route blocks the plan. Never change eligibility flags just to pass the checks.
+
+For Hybrid, verify that the manual alternate can be selected without automatic switching. If unavailable, keep the proposed alternate documented and report it as unconfigured. Check scope, data access, remaining capacity and authority before an actual switch. [Manual switching rules](BOOTSTRAP.md#manual-switching)
 
 ## Review, approve and verify
 
@@ -98,8 +119,12 @@ From the kit directory, run these local examples:
 ```sh
 python3 -B -m unittest -v test_plan
 python3 -B plan.py standard.json scenarios/single-provider.json
+python3 -B plan.py standard.json scenarios/codex.json
+python3 -B plan.py standard.json scenarios/claude.json
+python3 -B plan.py standard.json scenarios/hybrid.json
+python3 -B plan.py standard.json scenarios/custom.json
 python3 -B plan.py standard.json scenarios/unknown.json
 python3 -B plan.py standard.json scenarios/collision.json
 ```
 
-Expected exits are `0` for the tests and `0`, `3`, `3` for the scenarios. Planner exit `0` means ready for user review; `2` means invalid input; `3` means blocked with a reviewable plan. The scenarios contain fictional provider and inventory values. For a real installation, use a sanitized snapshot of the intended target and verify conflicts before every write.
+Expected exits are `0` for the tests and the first five scenarios. Both unknown and collision should exit `3`. Planner exit `0` means ready for user review; `2` means invalid input; `3` means blocked with a reviewable plan. The scenarios contain fictional provider and inventory values. For a real installation, use a sanitized snapshot of the intended target and verify conflicts before every write.
