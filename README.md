@@ -68,6 +68,12 @@ flowchart TD
 
 Three reusable skills support that workflow. [Founder routing](skills/founder-routing/SKILL.md) scopes and resumes assignments. [Engineering delivery](skills/engineering-delivery/SKILL.md) coordinates implementation and handoffs. [Delivery verification](skills/delivery-verification/SKILL.md) defines executable checks and captures separate verdicts.
 
+## Optional skill · RepoFinch discovery
+
+[Search RepoFinch](optional/README.md) for up to three skill repositories by keyword, category, seven-day growth or total GitHub stars. Search terms stay out of the catalog request. The helper only returns candidates. You decide whether to review or install any of them.
+
+This add-on lives in the repository separately from the three core skills. Guided Bootstrap does not install it. The published v0.2.0 ZIP is unchanged.
+
 ## Verification
 
 Run `python3 -B -m unittest -v test_plan` for offline checks. See [v0.2.0 verification scope](RELEASE-NOTES.md) for release coverage. Planner success grants no installation authority.
