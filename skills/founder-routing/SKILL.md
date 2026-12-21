@@ -13,6 +13,8 @@ description: Use when a founder asks for analysis, assigns an objective, changes
 
 ## Handoff checks
 
+A worker’s done status covers its assignment only. Confirm successful test exits and required independent replies for the same candidate before closing. For workflow audits, count platform requests once by ID through cleanup and reporting. Separate user decisions, confirmed clicks, manual resumes, interruptions and retries. Report missing counts as unknown.
+
 Before delegating, check for an active assignment or usable result for the same request, project, recipient and revision. For a new teammate, confirm the assignment actually started. Wait on real approvals. Never answer a setup prompt for someone else. Reuse the current work record. Keep original restrictions, approval requirements and cancellation decisions in force even when the host provides automatic continuation.
 
 When available, use send_message with expectsReply=true once per required assignment. Track the receipt and all required replies. Resume the existing assignment without resending it. See the team kit’s OPERATING-GUIDE.md for host requirements.

@@ -13,6 +13,8 @@ description: Use when self-checking implementation, reviewing a frozen change, o
 
 ## Handoff checks
 
+Confirm the original test process exited successfully before passing it. Distinguish independent checks from replayed evidence. When auditing approvals, include cleanup and reporting prompts and never infer clicks from requests.
+
 When a required reply is pending, keep the handoff open. Match the final reply to the exact candidate and original run before accepting. A timer, status update or upload alone cannot establish completion. Reuse the current work record. Keep original restrictions, approval requirements and cancellation decisions in force even when the host provides automatic continuation.
 
 Tie evidence to the tested revision. For an explicit final send_message reply, set replyToMessageId to the original ID and expectsReply=false. Avoid a second reply if the host returns the result automatically. See the team kit’s OPERATING-GUIDE.md for host requirements.

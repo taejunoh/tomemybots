@@ -1,8 +1,8 @@
 diff --git a/src/backend/agent-service.ts b/src/backend/agent-service.ts
-index fee3d74..747c026 100644
+index 2efc64f..634860c 100644
 --- a/src/backend/agent-service.ts
 +++ b/src/backend/agent-service.ts
-@@ -285,6 +285,7 @@ import {
+@@ -294,6 +294,7 @@ import {
    FinishCheckResult,
    finishCheckPrompt,
  } from "./agent/finish-check";
@@ -10,7 +10,7 @@ index fee3d74..747c026 100644
  import { type GeminiLiveFetch, GeminiLiveVoice } from "./agent/gemini-live-voice";
  import { type AgentHostedSites, HostedSiteCoordinator } from "./agent/hosted-site-coordinator";
  import { ImageGenRuntime } from "./agent/image-gen-runtime";
-@@ -575,6 +576,7 @@ export interface AgentServiceOptions {
+@@ -595,6 +596,7 @@ export interface AgentServiceOptions {
    };
    memoryReviewIdleMs?: number;
    finishCheck?: boolean;
@@ -18,15 +18,15 @@ index fee3d74..747c026 100644
    preferredProvider?: AgentProvider;
    preferredModel?: AgentModelId | null;
    clientFactory?: AgentClientFactory | null;
-@@ -2477,6 +2479,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
-         listAgents: () => this.listAgents(),
+@@ -2606,6 +2608,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
          redactMcp: (text) => this.#mcp.redact(text),
+         redactMcpKeepingUnscanned: (text) => this.#mcp.redactKeepingUnscanned(text),
          modelTextMask: () => this.#mcp.modelTextMask(),
 +        ...(options.finishScope ? { finishScope: options.finishScope } : {}),
          ...(options.finishCheck === true
            ? {
                checkFinish: (agentId: string, input: FinishCheckInput) => this.#checkFinish(agentId, input),
-@@ -9685,6 +9688,31 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
+@@ -10145,6 +10148,31 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
      });
    });
  
@@ -58,7 +58,7 @@ index fee3d74..747c026 100644
    #emit(event: AgentEvent, memberId?: string): void {
      if (event.type === "agents-changed") event = { ...event, agents: withoutWorkflowBuilder(event.agents) };
      recordAgentRestartActivity(event);
-@@ -9698,6 +9726,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
+@@ -10158,6 +10186,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
      if (event.type === "turn-completed") this.#sessionSettings?.turnCompleted(event.agentId);
      if (this.channels?.event(event) || this.messaging?.event(event, this.#scope) || this.#tasks?.event(event)) return;
      this.emit("event", event, memberId);
@@ -70,10 +70,10 @@ index fee3d74..747c026 100644
    }
  
 diff --git a/src/backend/agent/attention-registry.ts b/src/backend/agent/attention-registry.ts
-index 573089f..ba4e077 100644
+index 694faeb..3de1712 100644
 --- a/src/backend/agent/attention-registry.ts
 +++ b/src/backend/agent/attention-registry.ts
-@@ -810,6 +810,22 @@ export class AttentionRegistry {
+@@ -807,6 +807,22 @@ export class AttentionRegistry {
    readonly #prompts = new Map<RequestId, PendingPrompt>();
    readonly #closedQuestions = new Map<string, string[]>();
    readonly #approvals = new Map<RequestId, PendingApproval>();
@@ -96,7 +96,7 @@ index 573089f..ba4e077 100644
    readonly #requestAllowances = new Set<string>();
    readonly #fileChangeTargets = new WeakMap<AgentClient, FileChangeTargets>();
    readonly #takeovers = new Map<RequestId, PendingBrowserTakeover>();
-@@ -921,6 +937,7 @@ export class AttentionRegistry {
+@@ -918,6 +934,7 @@ export class AttentionRegistry {
        this.#approvals.delete(pending.id);
        this.#routines.markRunningForTurn(pending.approval.turnId);
        this.#emitInputResolved("approval", pending.id, pending.approval.agentId);
@@ -104,7 +104,7 @@ index 573089f..ba4e077 100644
        pending.creditsHold?.answer(answer);
      }
      this.#emitRuntimeSnapshot();
-@@ -1463,6 +1480,7 @@ export class AttentionRegistry {
+@@ -1470,6 +1487,7 @@ export class AttentionRegistry {
        return value;
      });
      this.#routines.markRunningForTurn(getString(pending.params, "turnId"));
@@ -112,7 +112,7 @@ index 573089f..ba4e077 100644
      const allowance = input.scope === "request" && input.decision === "accept" ? this.#requestAllowance(pending) : null;
  
      const mutation = pending.hostedSiteMutation;
-@@ -3118,6 +3136,56 @@ export class AttentionRegistry {
+@@ -3095,6 +3113,56 @@ export class AttentionRegistry {
      }
    }
  
@@ -169,14 +169,14 @@ index 573089f..ba4e077 100644
    asksUserInTurn(agentId: string, publicThreadId: string, turnId: string): boolean {
      return [...this.#prompts.values()].some((pending) =>
        closesForUserMessage(pending, agentId, publicThreadId, turnId),
-@@ -3393,6 +3461,7 @@ export class AttentionRegistry {
+@@ -3369,6 +3437,7 @@ export class AttentionRegistry {
    }
  
-   #cancelApproval(pending: PendingApproval): void {
+   #dismissApproval(key: RequestId, pending: PendingApproval): void {
 +    this.#rememberDecline(pending);
-     this.#emitInputResolved("approval", pending.id, pending.approval.agentId);
-     pending.decide?.("cancel");
-     if (pending.decide || !pending.client.running) return;
+     this.#approvals.delete(key);
+     const {
+       client,
 diff --git a/src/backend/agent/chat-finish-scope.ts b/src/backend/agent/chat-finish-scope.ts
 new file mode 100644
 index 0000000..cc8eaa5
@@ -271,10 +271,10 @@ index 0000000..cc8eaa5
 +  };
 +}
 diff --git a/src/backend/agent/delivery-content.ts b/src/backend/agent/delivery-content.ts
-index 300d66d..caacafe 100644
+index 9b6b8ed..3b9eea6 100644
 --- a/src/backend/agent/delivery-content.ts
 +++ b/src/backend/agent/delivery-content.ts
-@@ -556,10 +556,19 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
+@@ -573,10 +573,19 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
    const fromTeammate = delivery.sender.kind === "agent" && delivery.sender.agentId !== delivery.recipientAgentId;
    const answersRequest = Boolean(delivery.replyToMessageId) && sources.followsUpOwnAnswer !== true;
    const repeatsResult = answersRequest && sources.repeatsHandledResult === true;
@@ -298,7 +298,7 @@ index 300d66d..caacafe 100644
    let text =
      sources.executionText ??
      (voiceMessage ? voiceMessagePrompt(displayText) : displayText || "The user shared attached local files.");
-@@ -687,6 +696,20 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
+@@ -704,6 +713,20 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
        .filter(Boolean)
        .join("\n");
    }
@@ -319,7 +319,7 @@ index 300d66d..caacafe 100644
    const wokenWaits = sources.wokenWaits ?? [];
    if (delivery.sender.kind === "routine" && sources.continuesWait) {
      text = [
-@@ -990,9 +1013,10 @@ export function finishCheckContinuationPrompt(
+@@ -1022,9 +1045,10 @@ export function finishCheckContinuationPrompt(
    briefedThread: boolean,
  ): string {
    return [
@@ -334,10 +334,10 @@ index 300d66d..caacafe 100644
      CONTINUATION_STOP_RULE,
      USER_LANGUAGE_LINE,
 diff --git a/src/backend/agent/drain-scheduler.ts b/src/backend/agent/drain-scheduler.ts
-index 0eccf41..672cfaf 100644
+index ac818b8..8c8cb7f 100644
 --- a/src/backend/agent/drain-scheduler.ts
 +++ b/src/backend/agent/drain-scheduler.ts
-@@ -909,6 +909,10 @@ export class DrainScheduler {
+@@ -921,6 +921,10 @@ export class DrainScheduler {
      const messagingDelivery = this.#messaging?.ownsDelivery(delivery.id) ?? false;
      const taskId = this.#mailbox.taskIdForDelivery(delivery.id);
      const laneId = this.#mailbox.laneIdForDelivery(delivery.id);
@@ -348,19 +348,19 @@ index 0eccf41..672cfaf 100644
      const drainCallsAtStart = this.#drainCalls.get(delivery.recipientAgentId) ?? 0;
      const ownSession = this.#runsInOwnSession(context);
      const replies =
-@@ -1360,6 +1364,7 @@ export class DrainScheduler {
+@@ -1392,6 +1396,7 @@ export class DrainScheduler {
        }
-       if (!this.#hooks.turnEnded(response.turn.id)) snapshot.activeTurnId = response.turn.id;
+       if (this.#hooks.turnEndState(response.turn.id) === null) snapshot.activeTurnId = response.turn.id;
        confirmedTurnId = response.turn.id;
 +      if (pendingItem) this.#planContinuation.noteStarted(pendingItem);
+       acceptRoutineContext?.();
        this.#hooks.clearStopNote(threadId, sentStopNotes.get(threadId));
        this.#busyRetries.delete(agent.id);
-       this.#turnModels.set(laneKey({ agentId: agent.id, taskId: laneId }), {
 diff --git a/src/backend/agent/finish-check.ts b/src/backend/agent/finish-check.ts
-index 90091ee..d148474 100644
+index 3a4bd0e..56f49fe 100644
 --- a/src/backend/agent/finish-check.ts
 +++ b/src/backend/agent/finish-check.ts
-@@ -29,6 +29,11 @@ const SHOWN_FILES = 20;
+@@ -30,6 +30,11 @@ const SHOWN_FILES = 20;
  
  export const FinishCheckResult = Schema.Struct({
    verdict: Schema.Literals(["done", "continue", "user", "blocked", "waiting"]),
@@ -370,17 +370,17 @@ index 90091ee..d148474 100644
 +    ),
 +  ),
    missing: Schema.optional(Schema.NullOr(Schema.String)),
+   otherSubject: Schema.optional(Schema.NullOr(Schema.Boolean)),
  });
- export type FinishCheckResult = typeof FinishCheckResult.Type;
-@@ -46,6 +51,7 @@ export interface FinishCheckChatLine {
+@@ -48,6 +53,7 @@ export interface FinishCheckChatLine {
  }
  
  export interface FinishCheckInput {
 +  eligible?: string;
    request: readonly string[];
-   requestFromUser?: boolean;
-   replies?: readonly string[];
-@@ -54,6 +60,7 @@ export interface FinishCheckInput {
+   agentInstructions?: string;
+   agentInstructionsTruncated?: boolean;
+@@ -58,6 +64,7 @@ export interface FinishCheckInput {
    steps: readonly FinishCheckStep[];
    plan: ConversationPlan | null;
    answer: string;
@@ -388,8 +388,8 @@ index 90091ee..d148474 100644
    earlierAnswers?: readonly string[];
    earlierGaps?: readonly string[];
    completedForms?: readonly string[];
-@@ -262,7 +269,11 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
-   const forms = completedFormLines(input.completedForms ?? []);
+@@ -282,7 +289,11 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
+   const skipped = input.skippedForms ?? [];
    const files = shownFileLines(input.shownFiles ?? []);
    const answer = answerPart(input.answer.trim(), ANSWER_CHARACTERS);
 -  const partShown = answer.includes(MIDDLE_LEFT_OUT) || earlier.some((line) => line.includes(MIDDLE_LEFT_OUT));
@@ -401,7 +401,7 @@ index 90091ee..d148474 100644
    const resultsShortened = shownTools.some(
      (step) => !step.failed && step.result !== undefined && oneLine(step.result).length > RESULT_CHARACTERS,
    );
-@@ -295,7 +306,9 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
+@@ -329,7 +340,9 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
      ...(input.later && input.later.length > 0
        ? [
            "",
@@ -412,7 +412,7 @@ index 90091ee..d148474 100644
            "<later-chat>",
            ...input.later.map((message) => `${message.author}: ${clip(oneLine(message.text), CONTEXT_CHARACTERS)}`),
            "</later-chat>",
-@@ -317,6 +330,17 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
+@@ -351,6 +364,17 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
            `A "${ROUTINE_RUN_AUTHOR}" line is the task of one of the agent's routines, not a message from the user. It is not part of the request: do not tell the agent to do what it says.`,
          ]
        : []),
@@ -429,34 +429,34 @@ index 90091ee..d148474 100644
 +      : []),
      ...earlier,
      ...forms,
-     ...files,
-@@ -358,6 +382,9 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
+     ...(skipped.length > 0
+@@ -401,6 +425,9 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
        : []),
      "",
      "Choose one verdict:",
 +    "For preparation or review, pending approval for a separate execution is not missing work.",
 +    "If only a required human action inside the request remains, choose user. Never turn a recommendation into permission.",
 +    "Continue only for a specific, still unmet part of the user request that can be performed now.",
-     '- "done": the answer completes the whole request, or the agent finished all possible work and showed why the remaining goal is impossible. A failed attempt alone is insufficient. A question, a chat message, or a request for an opinion is done when it is answered.',
-     '- "continue": a part of the request is not done and the agent can do it now without the user. For example: it did only some of the items; it says what it will do next and stops; it offers to do work that the request already asked for; it says done but did not check a result that it can check, such as a test, a build, a page or a file it changed; a step failed and it did not try another way.',
-     '- "user": the agent needs something that only the user can give: a choice that changes the result, missing information, a sign-in step only the user can do, a payment, or approval of an action that sends, posts, publishes, buys, deletes, or changes something outside the agent\'s own work. A question of this kind in the answer is "user". Only a question about a small detail of the work of the agent that has a sensible default, such as a file name, a format, or an order, is "continue": tell the agent to choose, say what it chose, and go on. A question about an action that deletes, sends, posts, publishes, buys, or changes something outside the work of the agent stays "user".',
-@@ -401,7 +428,15 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
+     ...(input.agentInstructions
+       ? [
+           'For a request to save or confirm a rule, compare the answer with <agent_instructions>. If the rule is there, a confirmation completes that part. Do not apply the rule to itself or carry out future work described in the confirmation. If the requested edit failed and the file still contradicts the request, choose "continue" to correct the edit even if the answer claims success.',
+@@ -455,7 +482,15 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
          ]
        : []),
      "",
--    `JSON shape: {"verdict":"done"|"continue"|"user"|"blocked"${input.awaitsTeammate ? '|"waiting"' : ""},"missing":"for continue only: what is not done, as at most 3 short instructions to the agent"}`,
+-    `JSON shape: {"verdict":"done"|"continue"|"user"|"blocked"${input.awaitsTeammate ? '|"waiting"' : ""},"missing":"for continue only: what is not done, as at most 3 short instructions to the agent","otherSubject":true|false}`,
 +    ...(input.eligible
 +      ? [
 +          "Only these host items can continue. Select one only if it is still missing. Copy it exactly into item. Do not propose other work.",
 +          input.eligible,
-+          'JSON shape: {"verdict":"done"|"continue"|"user"|"blocked"|"waiting","item":{"id":"...","action":"...","target":"...","revision":"..."}}. Omit item unless continuing.',
++          'JSON shape: {"verdict":"done"|"continue"|"user"|"blocked"|"waiting","item":{"id":"...","action":"...","target":"...","revision":"..."},"otherSubject":true|false}. Omit item unless continuing.',
 +        ]
 +      : [
-+          `JSON shape: {"verdict":"done"|"continue"|"user"|"blocked"${input.awaitsTeammate ? '|"waiting"' : ""},"missing":"for continue only: what is not done, as at most 3 short instructions to the agent"}`,
++          `JSON shape: {"verdict":"done"|"continue"|"user"|"blocked"${input.awaitsTeammate ? '|"waiting"' : ""},"missing":"for continue only: what is not done, as at most 3 short instructions to the agent","otherSubject":true|false}`,
 +        ]),
+     'For "continue", set "otherSubject" to true when the missing work is on an earlier topic of the chat than the newest chat messages, the request does not name that earlier topic, and the agent did the request on the topic of the newest chat messages. Else set it to false.',
    ].join("\n");
  }
- 
 diff --git a/src/backend/agent/finish-scope.ts b/src/backend/agent/finish-scope.ts
 new file mode 100644
 index 0000000..e81729b
@@ -547,10 +547,10 @@ index 0000000..e81729b
 +  return "blocked";
 +}
 diff --git a/src/backend/agent/openbot-tool-router.ts b/src/backend/agent/openbot-tool-router.ts
-index 767e324..1f4128b 100644
+index 5b90d30..bf40174 100644
 --- a/src/backend/agent/openbot-tool-router.ts
 +++ b/src/backend/agent/openbot-tool-router.ts
-@@ -5037,22 +5037,40 @@ export class OpenBotToolRouter {
+@@ -5147,22 +5147,40 @@ export class OpenBotToolRouter {
        const taskId = answerTaskId && this.#tasks.threadId(answerTaskId) !== null ? answerTaskId : undefined;
        const messaging = this.#mailbox.answerReturn(answeredRequestIds, recipientValues);
        const text = params.arguments.text;
@@ -607,10 +607,10 @@ index 767e324..1f4128b 100644
        const snapshot = this.#conversation.ensureSnapshot(senderAgentId, params.threadId);
        this.#mailboxSync.syncMailboxMessages(snapshot);
 diff --git a/src/backend/agent/plan-continuation.ts b/src/backend/agent/plan-continuation.ts
-index 55ad5eb..828af43 100644
+index 9bc75ed..775fa20 100644
 --- a/src/backend/agent/plan-continuation.ts
 +++ b/src/backend/agent/plan-continuation.ts
-@@ -252,6 +252,7 @@ interface ContinuationCount {
+@@ -264,6 +264,7 @@ interface ContinuationCount {
  }
  
  interface Chain {
@@ -618,7 +618,7 @@ index 55ad5eb..828af43 100644
    deliveryIds: ReadonlySet<string>;
    count: number;
    kind: ContinuationKind;
-@@ -319,6 +320,7 @@ export function earlierPlanOf(messages: readonly ConversationMessage[], turnId:
+@@ -331,6 +332,7 @@ export function earlierPlanOf(messages: readonly ConversationMessage[], turnId:
  
  export class PlanContinuation {
    readonly #limit: number;
@@ -626,7 +626,7 @@ index 55ad5eb..828af43 100644
    readonly #chains = new Map<string, Chain>();
    readonly #originCounts = new Map<string, number>();
  
-@@ -470,10 +472,22 @@ export class PlanContinuation {
+@@ -488,10 +490,22 @@ export class PlanContinuation {
      if (this.#originCounts.size > ORIGIN_COUNTS_KEPT && oldest !== undefined) this.#originCounts.delete(oldest);
    }
  
@@ -649,7 +649,7 @@ index 55ad5eb..828af43 100644
    ): ({ kind: ContinuationKind } & ContinuationCount) | typeof LIMIT_REACHED | null {
      const key = laneKey(agentId, taskId);
      const chain = this.#chains.get(key);
-@@ -481,9 +495,15 @@ export class PlanContinuation {
+@@ -499,9 +513,15 @@ export class PlanContinuation {
        this.#chains.delete(key);
        return chain?.final ? LIMIT_REACHED : null;
      }
@@ -665,7 +665,7 @@ index 55ad5eb..828af43 100644
        count: chain.count + 1,
        gap,
        earlierGaps: [...chain.earlierGaps, gap],
-@@ -597,5 +617,6 @@ export class PlanContinuation {
+@@ -615,5 +635,6 @@ export class PlanContinuation {
    dispose(): void {
      this.#chains.clear();
      this.#originCounts.clear();
@@ -771,10 +771,10 @@ index 0000000..5c433cb
 +  };
 +}
 diff --git a/src/backend/agent/turn-lifecycle.ts b/src/backend/agent/turn-lifecycle.ts
-index f53d30c..818bc90 100644
+index abc04dc..ffb9f23 100644
 --- a/src/backend/agent/turn-lifecycle.ts
 +++ b/src/backend/agent/turn-lifecycle.ts
-@@ -74,6 +74,7 @@ import type { AgentMemories } from "./agent-memories";
+@@ -75,6 +75,7 @@ import type { AgentMemories } from "./agent-memories";
  import { answerFilePaths } from "./answer-file-paths";
  import type { AttentionBrowserHost, AttentionRegistry, CodexSubagentParent } from "./attention-registry";
  import type { BrowserUploadTarget } from "./browser-uploads";
@@ -782,9 +782,9 @@ index f53d30c..818bc90 100644
  import { type ContextCompaction, compactsOnRequest } from "./context-compaction";
  import type { ConversationRuntime } from "./conversation-runtime";
  import { HANDOFF_START } from "./delivery-content";
-@@ -94,6 +95,14 @@ import {
-   routineResultSummary,
+@@ -96,6 +97,14 @@ import {
    shownFileNames,
+   skippedFormLine,
  } from "./finish-check";
 +import {
 +  type FinishScope,
@@ -797,15 +797,15 @@ index f53d30c..818bc90 100644
  import { readCapturedSteps } from "./handoff-tool-steps";
  import type { ImageGenRuntime } from "./image-gen-runtime";
  import { markIncompleteMediaGeneration } from "./image-generation";
-@@ -345,6 +354,7 @@ export interface TurnHooks {
-   listAgents(): AgentSummary[];
+@@ -363,6 +372,7 @@ export interface TurnHooks {
    redactMcp(text: string): string;
+   redactMcpKeepingUnscanned(text: string): string;
    modelTextMask(): ModelTextMask;
 +  finishScope?: FinishScopeReader;
    checkFinish?(agentId: string, input: FinishCheckInput): Effect.Effect<FinishCheckResult | null>;
    requestTimezone?(deliveryId: string): { timezone: string; userTimezone: boolean };
    awaitsChannelResult(agentId: string, taskId: string | null, turnIds: ReadonlySet<string> | null): boolean;
-@@ -1208,6 +1218,7 @@ export class TurnLifecycle {
+@@ -1247,6 +1257,7 @@ export class TurnLifecycle {
      earlierGaps: readonly string[],
      awaitsTeammate: boolean,
      origin: DeliveryContext | null,
@@ -813,7 +813,7 @@ index f53d30c..818bc90 100644
    ): Effect.Effect<string | null> {
      const check = this.#hooks.checkFinish;
      if (!check) return Effect.succeed(null);
-@@ -1245,12 +1256,34 @@ export class TurnLifecycle {
+@@ -1285,12 +1296,34 @@ export class TurnLifecycle {
      const replyIndex = indexOf(deliveries);
      const requestIndex = linked && origin ? indexOf([origin]) : replyIndex;
      const context = chatLines(requestIndex < 0 ? [] : snapshot.messages.slice(0, requestIndex));
@@ -849,15 +849,15 @@ index f53d30c..818bc90 100644
      const earlierAnswers = [...earlierTurnIds]
        .flatMap((id) => {
          const message = latestTurnAnswer(snapshot.messages, id);
-@@ -1259,6 +1292,7 @@ export class TurnLifecycle {
+@@ -1299,6 +1332,7 @@ export class TurnLifecycle {
        .sort((first, second) => snapshot.messages.indexOf(first) - snapshot.messages.indexOf(second))
-       .map((message) => redact(message.text));
+       .map((message) => redactAnswer(message.text));
      const requestTurnIds = new Set([...earlierTurnIds, turnId]);
 +    if (rootId) requestTurnIds.add(rootId);
-     const completedForms = snapshot.messages.flatMap((message) => {
-       const line =
-         message.turnId !== undefined && requestTurnIds.has(message.turnId) ? completedFormLine(message) : null;
-@@ -1268,6 +1302,7 @@ export class TurnLifecycle {
+     const completedForms: string[] = [];
+     const skippedForms: string[] = [];
+     for (const message of snapshot.messages) {
+@@ -1312,6 +1346,7 @@ export class TurnLifecycle {
        message.turnId !== undefined && requestTurnIds.has(message.turnId) ? shownFileNames(message).map(redact) : [],
      );
      const input: FinishCheckInput = {
@@ -865,27 +865,19 @@ index f53d30c..818bc90 100644
        request,
        ...(requestFromUser ? { requestFromUser } : {}),
        ...(replies.length > 0 ? { replies } : {}),
-@@ -1286,6 +1321,7 @@ export class TurnLifecycle {
+@@ -1330,6 +1365,7 @@ export class TurnLifecycle {
        }),
        plan: plan && { ...plan, steps: plan.steps.map((step) => ({ ...step, text: redact(step.text) })) },
-       answer: redact(answer),
+       answer: redactAnswer(answer),
 +      ...(originalAnswer ? { originalAnswer } : {}),
        ...(earlierAnswers.length > 0 ? { earlierAnswers } : {}),
        ...(earlierGaps.length > 0 ? { earlierGaps } : {}),
        ...(completedForms.length > 0 ? { completedForms } : {}),
-@@ -1311,8 +1347,19 @@ export class TurnLifecycle {
-       aborted,
-     ).pipe(
-       Effect.map((result) => {
--        if (result === null || !mayContinue()) return null;
+@@ -1364,7 +1400,12 @@ export class TurnLifecycle {
+           });
+           return null;
+         }
 -        const gap = finishCheckGap(result);
-+        if (result === null || !mayContinue()) {
-+          if (scope)
-+            logger.info("Scoped finish check has no usable result.", {
-+              reason: mayContinue() ? "unchecked" : "cancelled",
-+            });
-+          return null;
-+        }
 +        const gap = scope ? scopedGap(scope, result, earlierGaps) : finishCheckGap(result);
 +        if (scope) {
 +          if (gap && redact(gap) !== gap) return null;
@@ -895,7 +887,7 @@ index f53d30c..818bc90 100644
          if (gap === null || !userTurn || !namesRoutineOnlyTool(gap)) return gap;
          logger.info("A finish check asked for a routine-only tool in a user's request, so the request ends.", {
            agentId,
-@@ -3842,6 +3889,34 @@ export class TurnLifecycle {
+@@ -3932,6 +3973,34 @@ export class TurnLifecycle {
        );
        const toolSteps = trace?.steps.filter((step) => step.kind === "tool") ?? [];
        const origin = continueMode === "no" ? null : this.#userRequestOfReplies(agentId, deliveries);
@@ -930,13 +922,14 @@ index f53d30c..818bc90 100644
        const requestTurnIds = [turnId, ...deliveries.flatMap(({ planContinuation }) => planContinuation?.turnIds ?? [])];
        const turnShowsResult =
          latestAssistant !== undefined ||
-@@ -3856,18 +3931,26 @@ export class TurnLifecycle {
+@@ -3946,19 +4015,27 @@ export class TurnLifecycle {
          deliveries.length > 0 &&
          deliveries.every(({ delivery }) => delivery.sender.kind === "user") &&
          usedToolsInRecentRequests(snapshot.messages);
 +      const needsCheck =
 +        checkedAnswer !== undefined &&
 +        (toolSteps.length > 0 ||
++          instructionsChange !== null ||
 +          leavesWorkUndone(checkedAnswer) ||
 +          awaitsEarlierRequest ||
 +          origin !== null ||
@@ -946,6 +939,7 @@ index f53d30c..818bc90 100644
 -        checkedAnswer === undefined ||
 -        this.#hooks.checkFinish === undefined ||
 -        (toolSteps.length === 0 &&
+-          instructionsChange === null &&
 -          !leavesWorkUndone(checkedAnswer) &&
 -          !awaitsEarlierRequest &&
 -          origin === null &&
@@ -966,7 +960,7 @@ index f53d30c..818bc90 100644
            ? null
            : this.#planContinuation.consider({
                agentId,
-@@ -3922,14 +4005,34 @@ export class TurnLifecycle {
+@@ -4013,14 +4090,34 @@ export class TurnLifecycle {
                proposed.earlierGaps,
                awaitsEarlierRequest,
                origin,
@@ -1004,7 +998,7 @@ index f53d30c..818bc90 100644
          compactionContinuation ??
          (considered && considered.kind !== "stopped" && considered.kind !== "limitReached" ? considered : null);
 diff --git a/src/backend/mailbox-store.ts b/src/backend/mailbox-store.ts
-index ceda552..c0b8309 100644
+index 7758d0a..46f32f2 100644
 --- a/src/backend/mailbox-store.ts
 +++ b/src/backend/mailbox-store.ts
 @@ -1,3 +1,4 @@
@@ -1030,7 +1024,7 @@ index ceda552..c0b8309 100644
    channelId?: string | undefined;
    messaging?: MessagingOrigin;
    messagingReturn?: MessagingOrigin;
-@@ -294,6 +297,8 @@ interface StoredReaction {
+@@ -304,6 +307,8 @@ interface StoredReaction {
  }
  
  interface EnqueueInput {
@@ -1039,15 +1033,15 @@ index ceda552..c0b8309 100644
    channelId?: string;
    messaging?: MessagingOrigin;
    messagingReturn?: MessagingOrigin;
-@@ -338,6 +343,7 @@ export interface MailboxStoredFile {
+@@ -348,6 +353,7 @@ export interface MailboxStoredFile {
  }
  
- export interface DeliveryContext {
+ export interface DeliveryContext extends UsageLimitState {
 +  teamScope?: { quote: string; prefix: string; project?: string };
    delivery: QueueDelivery;
    managedAttachments: Array<AttachmentSummary & { path: string }>;
    voiceMessage?: AttachmentSummary & { path: string };
-@@ -783,6 +789,86 @@ export class MailboxStore {
+@@ -794,6 +800,86 @@ export class MailboxStore {
      );
    }
  
@@ -1134,7 +1128,7 @@ index ceda552..c0b8309 100644
    enqueue = Effect.fn("MailboxStore.enqueue")(function* (
      this: MailboxStore,
      input: EnqueueInput,
-@@ -871,6 +957,8 @@ export class MailboxStore {
+@@ -882,6 +968,8 @@ export class MailboxStore {
        const committedByDraftId = new Map(drafts.map((draft, index) => [draft.id, attachments[index]] as const));
        const messaging = input.messaging ?? this.#answerReturn(input, recipients);
        const message: StoredMessage = {
@@ -1143,7 +1137,7 @@ index ceda552..c0b8309 100644
          ...(input.channelId === undefined ? {} : { channelId: input.channelId }),
          ...(messaging ? { messaging } : {}),
          ...(input.messagingReturn ? { messagingReturn: input.messagingReturn } : {}),
-@@ -1485,6 +1573,54 @@ export class MailboxStore {
+@@ -1512,6 +1600,54 @@ export class MailboxStore {
      );
    }
  
@@ -1198,7 +1192,7 @@ index ceda552..c0b8309 100644
    teammateStillWorks(agentId: string, taskId: string | null): boolean {
      const messages = this.#messagesById();
      return this.#state.deliveries.some(
-@@ -4584,6 +4720,25 @@ export class MailboxStore {
+@@ -4628,6 +4764,25 @@ export class MailboxStore {
        ?.slice(turnKeyPrefix.length);
    }
  
@@ -1224,19 +1218,19 @@ index ceda552..c0b8309 100644
    #context(
      delivery: StoredDelivery,
      positions?: ReadonlyMap<string, number>,
-@@ -4593,6 +4748,7 @@ export class MailboxStore {
-     const restarted = this.#restarted(delivery);
-     const restartedTurnId = this.#restartedTurnId(delivery);
+@@ -4639,6 +4794,7 @@ export class MailboxStore {
+     const { channelId } = message;
+     const { resumeAfterUsageLimit } = delivery;
      return {
 +      ...this.#teamScope(message, delivery.recipientAgentId),
        delivery: this.#publicDelivery(delivery, positions, message),
-       ...(delivery.resumeAfterUsageLimit ? { resumeAfterUsageLimit: delivery.resumeAfterUsageLimit } : {}),
+       ...(resumeAfterUsageLimit ? { resumeAfterUsageLimit } : {}),
        ...(delivery.planContinuation ? { planContinuation: delivery.planContinuation } : {}),
 diff --git a/src/main/application-services.ts b/src/main/application-services.ts
-index b7e2e21..de3d3f6 100644
+index 90bd6e7..c390dfd 100644
 --- a/src/main/application-services.ts
 +++ b/src/main/application-services.ts
-@@ -2775,6 +2775,7 @@ export async function createApplicationServices({
+@@ -2807,6 +2807,7 @@ export async function createApplicationServices({
      usageReportWorkerPath: join(__dirname, "usage-report-worker.js"),
      conversationSearch,
      finishCheck: true,
@@ -1244,11 +1238,11 @@ index b7e2e21..de3d3f6 100644
      cacheExpiryCompaction: () => cacheExpiryCompaction.get().enabled,
      backgroundCompaction: () => backgroundCompaction.get().enabled,
      promptSuggestions: () => promptSuggestions.get().enabled,
-@@ -3026,6 +3027,7 @@ export async function createApplicationServices({
-       }),
+@@ -3061,6 +3062,7 @@ export async function createApplicationServices({
      tables,
    });
-+  logger.info("ToMeMyBots v0.4.0 runtime active: scoped completion and handoff deduplication.");
+   teardown.push(TEARDOWN_ORDER.meet, "the Meet call", () => Effect.runPromise(service.stopMeet()));
++  logger.info("ToMeMyBots v0.4.1 runtime active: scoped completion and handoff deduplication.");
    teardown.push(TEARDOWN_ORDER.service, "the agent service", () => runCauseEffect(service.stop()));
    const agentEventHandlers: Array<(event: AgentEvent) => void> = [];
    const dispatchAgentEvent = (event: AgentEvent) => {

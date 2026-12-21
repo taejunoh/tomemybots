@@ -2,7 +2,7 @@
 
 The team blueprint, planner, scenarios, guides and skills were developed for this kit. The [runtime directory](enhancements/openbot/README.md) contains OpenBot changes, upstream context and tests. Its [PolyForm Noncommercial license](enhancements/openbot/LICENSE) and [notices](enhancements/openbot/NOTICE) travel with the kit. The ZIP includes no OpenBot executable or provider credentials.
 
-- OpenBot is the separate platform used for live installation. OpenBot 0.92.0 is licensed under PolyForm Noncommercial 1.0.0. Review the terms for the version and use case you choose, including commercial-use requirements. [OpenBot license](https://github.com/openbot-hub/openbot/blob/v0.92.0/LICENSE) · [Upstream notices](https://github.com/openbot-hub/openbot/blob/v0.92.0/NOTICE) · [OpenBot terms](https://openbot.run/terms)
+- OpenBot is the separate platform used for live installation. OpenBot 0.93.0 is licensed under PolyForm Noncommercial 1.0.0. Review the terms for the version and use case you choose, including commercial-use requirements. [OpenBot license](https://github.com/openbot-hub/openbot/blob/v0.93.0/LICENSE) · [Upstream notices](https://github.com/openbot-hub/openbot/blob/v0.93.0/NOTICE) · [OpenBot terms](https://openbot.run/terms)
 - Codex is a separate runtime and service. Use an eligible subscription and follow its applicable terms. [OpenAI terms](https://openai.com/policies/terms-of-use/)
 - Claude is an optional provider. Verify model access and permitted use with [Anthropic](https://www.anthropic.com/claude/opus) before routing data.
 - Agent Skills defines the skill folder and frontmatter format. [Specification](https://agentskills.io/specification)

@@ -1,10 +1,10 @@
-# ToMeMyBots runtime · v0.4.0
+# ToMeMyBots runtime · v0.4.1
 
 [Team guide](../../README.md) · [Existing team upgrade](../../RELEASE-NOTES.md#upgrade-an-existing-team) · [License](LICENSING.md) · [Notices](NOTICE)
 
 **For existing users.** Keep the current OpenBot app, profile and team. Follow the team upgrade guide. This directory contains host integration code for maintainers. No second application, account server or credential transfer is part of the team upgrade.
 
-**For maintainers.** The source patch targets OpenBot v0.92.0. On an integrated build, the main log records `ToMeMyBots v0.4.0 runtime active: scoped completion and handoff deduplication.` when the agent service starts. Check the current session and build provenance before claiming native support. An installed skill, a saved plan or a previous session log cannot establish runtime activation.
+**For maintainers.** The source patch targets OpenBot v0.93.0. On an integrated build, the main log records `ToMeMyBots v0.4.1 runtime active: scoped completion and handoff deduplication.` when the agent service starts. Check the current session and build provenance before claiming native support. An installed skill, a saved plan or a previous session log cannot establish runtime activation.
 
 **License boundary.** This directory is covered by [PolyForm Noncommercial 1.0.0](LICENSE). Confirm eligibility before using it. Commercial projects require separate rights. Read [the licensing guide](LICENSING.md) before building or redistributing.
 
@@ -19,15 +19,17 @@
 
 The patched host enables completion and duplicate checks without environment flags. A blocked action can still require a decision, authentication or **Keep working**. Mandatory platform approvals remain in force.
 
+OpenBot v0.93.0 checks for changes of subject and keeps track of dismissed forms. The scoped checker keeps these checks. A continuation that selects an eligible item from an earlier topic is rejected when the host flags the topic change. Use a clean v0.93.0 checkout. Do not apply this patch over an earlier patch set.
+
 ## Maintainer verification in a disposable source tree
 
-Use a separate OS account or VM with an empty profile, a fresh checkout and the prerequisites in the [pinned upstream instructions](https://github.com/openbot-hub/openbot/tree/v0.92.0). Keep this directory outside that checkout. Verify the downloaded ZIP against its matching SHA-256 file before extraction. From the directory containing this file, run the following in a POSIX shell with Git, Python 3.11+, Node and Bun available.
+Use a separate OS account or VM with an empty profile, a fresh checkout and the prerequisites in the [pinned upstream instructions](https://github.com/openbot-hub/openbot/tree/v0.93.0). Keep this directory outside that checkout. Verify the downloaded ZIP against its matching SHA-256 file before extraction. From the directory containing this file, run the following in a POSIX shell with Git, Python 3.11+, Node and Bun available.
 
 ```sh
 set -eu
 addon="$PWD"
 sandbox="$(mktemp -d)"
-git clone --branch v0.92.0 --depth 1 https://github.com/openbot-hub/openbot.git "$sandbox/openbot"
+git clone --branch v0.93.0 --depth 1 https://github.com/openbot-hub/openbot.git "$sandbox/openbot"
 cd "$sandbox/openbot"
 python3 -B "$addon/manage.py" check .
 python3 -B "$addon/manage.py" apply .

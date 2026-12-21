@@ -1,16 +1,29 @@
 # ToMeMyBots release notes
 
-## ToMeMyBots v0.4.0 — One kit for your existing OpenBot team
+## ToMeMyBots v0.4.1 — Track approvals through final delivery
 
-The guide now covers native reply tracking and authorized external waits. The pinned runtime patch limits duplicate suppression to active, unanswered handoffs so a later recheck can run.
+- The owner checks required evidence after workers finish. Pending independent checks stay open.
+- Use run-specific temporary storage. Keep cleanup separate from evidence collection and preserve required platform approvals.
+- Count distinct requests across the team through final reporting. A prompt alone cannot establish a manual click. Try the optional [offline audit](docs/RUN-AUDIT.md).
+- Maintainers can test the included source patches against OpenBot v0.93.0. The patches retain the host’s earlier-topic check. Scripted backend tests exercise duplicate handoffs and pending replies. The team update does not modify the installed app.
 
 ### Upgrade an existing team
 
-[Update in place](QUICKSTART.md#update-an-existing-team) with your current app and account. Back up the affected settings and skill revisions, apply only authorized differences and verify the saved result. Keep your existing team, channels, permissions and history. The planner is for new setups.
+Follow the [in-place instructions](QUICKSTART.md#update-an-existing-team). Compare Founder Interface, Engineering Lead and Independent QA responsibilities and the three core skills with local edits. Preserve the current team, access and approval settings. The offline audit needs no installation.
+
+Download `tomemybots-0.4.1.zip` and `tomemybots-0.4.1.zip.sha256`. [Verify all 41 entries](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). Review [separate runtime terms](enhancements/openbot/LICENSING.md) before using the source patches.
+
+## Historical release · ToMeMyBots v0.4.0 — One kit for your existing OpenBot team
+
+The guide now covers native reply tracking and authorized external waits. The pinned runtime patch limits duplicate suppression to active, unanswered handoffs so a later recheck can run.
+
+### Upgrading to v0.4.0
+
+[Update in place](https://github.com/taejunoh/tomemybots/blob/v0.4.0/QUICKSTART.md#update-an-existing-team) with your current app and account. Back up the affected settings and skill revisions, apply only authorized differences and verify the saved result. Keep your existing team, channels, permissions and history. The planner is for new setups.
 
 Enhanced handoff and recovery procedures are the default. Agents check existing work before retrying, wait for required replies and verify completion. Native enforcement and automatic quoting depend on the running host. A manual resume may still be necessary.
 
-Download `tomemybots-0.4.0.zip` and `tomemybots-0.4.0.zip.sha256`. [Verify all 38 entries](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). The [MIT license](LICENSE) covers team materials. The included [maintainer source patches](enhancements/openbot/LICENSING.md) carry separate terms and are outside agent setup.
+Download `tomemybots-0.4.0.zip` and `tomemybots-0.4.0.zip.sha256`. [Verify all 38 entries](https://github.com/taejunoh/tomemybots/blob/v0.4.0/QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). The [MIT license](LICENSE) covers team materials. The included [maintainer source patches](https://github.com/taejunoh/tomemybots/blob/v0.4.0/enhancements/openbot/LICENSING.md) carry separate terms and are outside agent setup.
 
 ## Historical release · ToMeMyBots v0.3.0 — Standard and Enhanced
 

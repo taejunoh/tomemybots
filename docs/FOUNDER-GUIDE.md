@@ -102,7 +102,7 @@ The read-only assessment helps the team preserve working behavior. A roadmap can
 
 ## Managing multiple projects
 
-One team can use its existing Product and Delivery channels for several initiatives where the approved workspaces and tools permit it. ToMeMyBots defines role responsibilities, assignment checkpoints, and coordination rules. The following practices are manual. ToMeMyBots v0.4.0 does not provide an automatic portfolio tracker, scheduler, or enforced project isolation.
+One team can use its existing Product and Delivery channels for several initiatives where the approved workspaces and tools permit it. ToMeMyBots defines role responsibilities, assignment checkpoints, and coordination rules. The following practices are manual. ToMeMyBots v0.4.1 does not provide an automatic portfolio tracker, scheduler, or enforced project isolation.
 
 - Give each initiative a project name, named repository, approved workspace, and assignment reference. Start a separate direct conversation when it helps keep context distinct. Resume each assignment in its original conversation where possible.
 - Set requirements and approval scope per project. Ask a delivery owner to record the repository, branch or working copy, permitted writes, owner, and current candidate. Check actual access in OpenBot if you need project separation. A project name or channel does not change permissions.
