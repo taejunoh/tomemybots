@@ -1,36 +1,44 @@
-# ToMeMyBots runtime · v0.4.1
+# ToMeMyBots runtime · v0.4.2
 
 [Team guide](../../README.md) · [Existing team upgrade](../../RELEASE-NOTES.md#upgrade-an-existing-team) · [License](LICENSING.md) · [Notices](NOTICE)
 
-**For existing users.** Keep the current OpenBot app, profile and team. Follow the team upgrade guide. This directory contains host integration code for maintainers. No second application, account server or credential transfer is part of the team upgrade.
+**For existing users.** Keep the current OpenBot app, profile and team. Follow the team upgrade guide. You do not need this directory.
 
-**For maintainers.** The source patch targets OpenBot v0.93.0. On an integrated build, the main log records `ToMeMyBots v0.4.1 runtime active: scoped completion and handoff deduplication.` when the agent service starts. Check the current session and build provenance before claiming native support. An installed skill, a saved plan or a previous session log cannot establish runtime activation.
+**For maintainers.** This source patch targets OpenBot 0.94.1 at commit `6d70e888edf0856c87deb914bf1db5b4f2a4406f`. The changelog lists 0.94.1, but the public repository had no `v0.94.1` tag when we tested, so the helper pins the release commit. The installed app may differ from that source.
 
 **License boundary.** This directory is covered by [PolyForm Noncommercial 1.0.0](LICENSE). Confirm eligibility before using it. Commercial projects require separate rights. Read [the licensing guide](LICENSING.md) before building or redistributing.
 
 ## What changes
 
-| Layer | Activation | Behavior |
-| --- | --- | --- |
-| New teammate setup | Patched runtime | Checks for queued requests when a welcome prompt appears or work arrives. Leaves approvals and ordinary questions pending. |
-| Completion and replies | Patched runtime | Checks the current direct request, later messages and outstanding replies before continuing. Rejects stale or repeated follow-up work. A status check does not count as a new assignment. |
-| Duplicate handoffs | Patched runtime | Reuses a still-active, unanswered, identical eligible handoff for the same direct request, lead and recipient, even with quoting disabled. |
-| Project quotation | Explicit `TOMEMYBOTS_PROJECT` configuration | Includes the current direct request in a separate block for a listed teammate. |
+A lead asks two teammates for required replies in separate `send_message` calls. The first reply arrives while the second teammate still works.
 
-The patched host enables completion and duplicate checks without environment flags. A blocked action can still require a decision, authentication or **Keep working**. Mandatory platform approvals remain in force.
+| Host | After the first reply |
+| --- | --- |
+| Official 0.94.1 | Runs a completion check that can answer `waiting`. If the checker answers `continue`, the lead gets another turn. |
+| Patched 0.94.1 | Defers the check until no other active, unanswered request belongs to the same user request. |
 
-OpenBot v0.93.0 checks for changes of subject and keeps track of dismissed forms. The scoped checker keeps these checks. A continuation that selects an eligible item from an earlier topic is rejected when the host flags the topic change. Use a clean v0.93.0 checkout. Do not apply this patch over an earlier patch set.
+Unrelated user requests, channel results and teammates that already replied keep the official behavior. The patch adds no setting, permission or approval change.
+
+Channel handoffs were covered upstream by [PR #22486](https://github.com/openbot-hub/openbot/pull/22486). [Issue #22703](https://github.com/openbot-hub/openbot/issues/22703) describes the direct-message case.
+
+## Known limits
+
+- If a teammate is stopped or deleted **after** the lead has read the other reply, OpenBot starts no new turn for the lead, so the deferred check does not run. Tell the lead to finish without that teammate. The official host ends the same way when its checker answers `waiting`.
+- Independent work that the lead could do between replies is checked only after the last reply.
+- Two separate sends of the same text are delivered twice.
+- The tests use a scripted provider. They do not measure live model behavior or the packaged desktop app.
 
 ## Maintainer verification in a disposable source tree
 
-Use a separate OS account or VM with an empty profile, a fresh checkout and the prerequisites in the [pinned upstream instructions](https://github.com/openbot-hub/openbot/tree/v0.93.0). Keep this directory outside that checkout. Verify the downloaded ZIP against its matching SHA-256 file before extraction. From the directory containing this file, run the following in a POSIX shell with Git, Python 3.11+, Node and Bun available.
+Use a separate OS account or VM with an empty profile, a fresh checkout and the prerequisites in the [upstream instructions](https://github.com/openbot-hub/openbot/tree/6d70e888edf0856c87deb914bf1db5b4f2a4406f). Keep this directory outside that checkout. Verify the downloaded ZIP against its matching SHA-256 file before extraction. From the directory containing this file, run the following in a POSIX shell with Git, Python 3.11+, Node and Bun available.
 
 ```sh
 set -eu
 addon="$PWD"
 sandbox="$(mktemp -d)"
-git clone --branch v0.93.0 --depth 1 https://github.com/openbot-hub/openbot.git "$sandbox/openbot"
+git clone --filter=blob:none --no-checkout https://github.com/openbot-hub/openbot.git "$sandbox/openbot"
 cd "$sandbox/openbot"
+git checkout --detach 6d70e888edf0856c87deb914bf1db5b4f2a4406f
 python3 -B "$addon/manage.py" check .
 python3 -B "$addon/manage.py" apply .
 python3 -B "$addon/manage.py" verify .
@@ -40,28 +48,15 @@ sh "$addon/test.sh"
 bun run build
 ```
 
-The helper checks the exact Git revision, patch digests and clean checkout before applying [runtime](patches/01-runtime.patch) and [test](patches/02-tests.patch) changes. The [manifest](manifest.json) records the expected contents of all 18 patched files. The tests use a simulated provider and temporary data. The build produces application bundles. Launching Electron requires the upstream runtime prerequisites, including any skipped installation steps. Do not point an experimental build at a live profile.
+The helper checks the exact Git revision, patch digests and clean checkout before applying [runtime](patches/01-runtime.patch) and [test](patches/02-tests.patch) changes. The [manifest](manifest.json) records the expected contents of the patched files. The test script splits the upstream suite into four parts because one run exceeds the 100-agent host limit. Launching Electron requires the upstream runtime prerequisites, including any skipped installation steps. Do not point an experimental build at a live profile.
 
-## Configure a disposable session
-
-Set this variable in the process that starts the patched app. Use real **agent IDs** from the isolated profile, a trusted project name and the exact absolute root. Replace the example values. Keep the other-project catalog up to date. Use one configuration per process.
-
-```sh
-export TOMEMYBOTS_PROJECT='{"lead":"lead-id","members":["reviewer-id"],"name":"Sample Store","path":"/local/demo/store","otherProjects":["Sample Catalog"]}'
-```
-
-For example, “Review Sample Store locally. Do not deploy.” can be quoted in full to a listed reviewer when the lead requests a reply. No special prompt marker is needed. The quote is context only. Tool permissions, workspace access and approval decisions are separate.
-
-**Privacy limits.** Enable quoting only if every listed recipient may see the full eligible request and project path. The text can persist in message history. The filter recognizes selected English and Korean patterns. It skips many ambiguous cases such as known mixed projects, explicit do-not-forward phrases, attachments and suspected secrets. It cannot detect all sensitive text or police what a model writes independently. Leave the project variable unset for private work. Never put secrets in a request.
-
-Duplicate detection examines up to 256 recent deliveries to the recipient. Only queued, starting or running handoffs with identical text and no answer qualify. A completed run cannot suppress a later recheck. Include the candidate revision in each assignment. It does not guarantee exactly-once side effects, deduplicate paraphrases or replace service-level safeguards.
+Use a clean checkout. Do not apply this patch over an earlier ToMeMyBots patch.
 
 ## Remove the patches
 
 Stop the disposable app first. From the same checkout and shell, run the following.
 
 ```sh
-unset TOMEMYBOTS_PROJECT
 python3 -B "$addon/manage.py" revert .
 git status --short
 ```

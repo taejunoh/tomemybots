@@ -1,26 +1,11 @@
 {
   "patches": {
-    "patches/01-runtime.patch": "1bdc45fef9c3f55aa4a143b689b2cc76012b0cbbdbfc6bc8f0b46783ac2efdec",
-    "patches/02-tests.patch": "e59416fc174d63f67c8dab7edc02f5085ed41ac7d906c7756fae1f7f5199fc59"
+    "patches/01-runtime.patch": "3eb439602593552e38b68d6ac19a5e3226bb34dd0fd9963db9a37a554a2057ec",
+    "patches/02-tests.patch": "b405e84e82e08ec7dfce95af5ea987300612f9ccef08adffb1771b0687cc07c7"
   },
   "patched": {
-    "src/backend/agent-service.ts": "abe3dec215f1bbc49f853413c13c4720f64e55c1921b17c131ed828b1eebc347",
-    "src/backend/agent/attention-registry.ts": "9a9080dcc4e677360071037bfa7642c7c4057c469d018a86e02d02c47166b039",
-    "src/backend/agent/chat-finish-scope.ts": "4daafbc28d433a1e92b0093ef476a14defdb2320e4284c7d13ab7bdfdc6a1940",
-    "src/backend/agent/delivery-content.ts": "ea92893bbc38d6325a0fd2d9ccade8e0a27f7e22a795f63f018dd5d4186c7a70",
-    "src/backend/agent/drain-scheduler.ts": "dc2133ff1a76444a87650487024d01697315d6391cca81cee51b1bf6c625c31d",
-    "src/backend/agent/finish-check.ts": "bfde1b1679ca9eeb59799bed477b8dc85dba9a871464b2184422e18568cee070",
-    "src/backend/agent/finish-scope.ts": "f77c1c9c32b2d8e5c0368cba092d21eb2a05099e0f259d88eab4357266c963d1",
-    "src/backend/agent/openbot-tool-router.ts": "521476a890715ea7da118ef3e88b43f5a55bafd217f75db5dc363e8e8ebef46a",
-    "src/backend/agent/plan-continuation.ts": "3649b8fb39a370095fc6735f554b7923b3c9861d190b6c3ba76f85f02fd89677",
-    "src/backend/agent/project-handoff-scope.ts": "01c3e45b363523d74bd340dc9ff9585d791e929f5743229e3255a9ca8411cdaf",
-    "src/backend/agent/turn-lifecycle.ts": "b8f9eb348fab6a609e5cc294b90f88fc8e3c986890e8aa337fa0c283edb2c270",
-    "src/backend/mailbox-store.ts": "39e7a3e8a7642494e479d1373badbe1626c922166679e17f39e8224ec63ddc14",
-    "src/main/application-services.ts": "9553b855fd0f80fa930ff4b68a8c90d30da2aae05a2249a40d970afb9fe15154",
-    "scripts/plan-continuation-e2e.ts": "5b0e0df61a1660699c8847f49b8c74c8ab63325961ba944588b522bfdfcfeca0",
-    "scripts/tomemybots-delegation.ts": "dd20bb69a4165953450e1164ff9851af3f4f7168cf7c614d1261acb417f8f600",
-    "scripts/tomemybots-guard.ts": "f7224bd6054359146c5b8d5848a1f9a26ad56d2e06ef8b4f1bba97460e3c78e3",
-    "scripts/tomemybots-negative.ts": "bf79312d561ca513419b3e7d505e34ca16d284bb45e55e57296ecc98c37f071a",
-    "scripts/tomemybots-welcome.ts": "0dc780834078e7e8ee6a68e8b2f2f2b6958b36c0764317d6645d98ec63263129"
+    "scripts/plan-continuation-e2e.ts": "f2db5aab2dfbfd49f1bae1646c82747433501c94bcc6011637cefc09c1a6da11",
+    "src/backend/agent/turn-lifecycle.ts": "422f44f61dc20226a58ce28d9482c3080341cc072c4afd97ada5a421f22d4860",
+    "src/backend/mailbox-store.ts": "321260eb3f61e02bb3fb86a0ba1a6dd90f706946b1a033bbd34bdb1a612fcd3b"
   }
 }

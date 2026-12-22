@@ -50,13 +50,13 @@ A worker’s “done” closes only its assignment. If implementation passed but
 
 Routines stay off by default. If the user separately authorized a one-time check and the host supports it, look for an existing check first. Tie it to the current run, collect the result once and confirm it is inactive afterward. Count a scheduled callback separately from a user reply. If the host stops, retain the checkpoint for continuation in the original chat.
 
-#### Automatic quoting and recovery
-
-In a separate, modified desktop build, the host attached the current user request to an eligible direct handoff. It kept the quote separate from the teammate's instructions. That build used a configured project, lead and recipient list. A quote can contain the entire request. Keep secrets and unrelated project details out of it. A quote supplies context and cannot authorize an action.
+#### Recovery limits
 
 In a separate long-running trial, a worker scheduled a single check on an existing run. After 32 minutes of local observation, the worker collected the result and replied to the original owner. The owner verified the evidence and closed the assignment without a manual restart. This required both the scheduled check and delivery of the reply. It does not establish recovery after a crash or sleep.
 
-In every team, check the active assignment and required replies before continuing. Native completion checks and duplicate suppression depend on a compatible host. The [source patches](enhancements/openbot/README.md) are for maintainers. Installing the skills cannot enable automatic quoting. The earlier trials do not prove unattended recovery for v0.4.1.
+In every team, check the active assignment and required replies before continuing. The [source patch](enhancements/openbot/README.md) is for maintainers and does not change the official app. The earlier trials do not prove unattended recovery for v0.4.2.
+
+If a teammate is stopped or deleted after the owner has read another reply, OpenBot may not start another turn for the owner. Tell the owner to finish without that teammate or to assign the missing step again.
 
 If the host cannot wake the conversation, resume in the original chat with a reference to the saved run. For example, “Check the existing cart test run. Collect its output if finished. Do not start a second run.”
 
@@ -94,7 +94,7 @@ Use the direct conversation plus Product and Delivery as the initial architectur
 
 For existing teams, [compare and update only approved changes](QUICKSTART.md#update-an-existing-team). Skip equivalent skills. The registration steps below apply to new team setup.
 
-Keep the three core skill folders under `skills/` inside the ToMeMyBots kit in the bootstrap agent's own approved workspace. From its approved direct conversation, register each of those three folders with `openbot.create_skill`. Set `sourcePath` to the skill folder relative to the **agent workspace root**. For a nested kit, use `tomemybots-0.4.1/skills/<slug>` or the actual folder prefix. For a kit at the workspace root, use `skills/<slug>`. Pass the folder containing `SKILL.md` and use no separate copy of the skills. Record the returned skill ID and revision. Use `openbot.install_local_skill` with that ID, exact revision and target agent. Read back the installed skill in the target's Skills panel or agent configuration. If registration succeeded and installation failed, retry only the installation using the saved ID and revision. The local workflow may also enable a newly registered skill on the registering agent. Record that side effect in the proposal and readback. If a name already exists, stop and compare the contents and observed revision before reusing it. Use the Skills panel and native tagging where supported to locate the exact installed skill. Preserve the install readback and evidence of the skill being invoked and applied. A mention in a chat message alone is insufficient.
+Keep the three core skill folders under `skills/` inside the ToMeMyBots kit in the bootstrap agent's own approved workspace. From its approved direct conversation, register each of those three folders with `openbot.create_skill`. Set `sourcePath` to the skill folder relative to the **agent workspace root**. For a nested kit, use `tomemybots-0.4.2/skills/<slug>` or the actual folder prefix. For a kit at the workspace root, use `skills/<slug>`. Pass the folder containing `SKILL.md` and use no separate copy of the skills. Record the returned skill ID and revision. Use `openbot.install_local_skill` with that ID, exact revision and target agent. Read back the installed skill in the target's Skills panel or agent configuration. If registration succeeded and installation failed, retry only the installation using the saved ID and revision. The local workflow may also enable a newly registered skill on the registering agent. Record that side effect in the proposal and readback. If a name already exists, stop and compare the contents and observed revision before reusing it. Use the Skills panel and native tagging where supported to locate the exact installed skill. Preserve the install readback and evidence of the skill being invoked and applied. A mention in a chat message alone is insufficient.
 
 ### Optional discovery
 
@@ -130,8 +130,19 @@ Use the tools the current host exposes. Keep the work record in the original pro
 
 1. For a required assignment, call `send_message` once with `expectsReply: true`. Include the revision, permitted actions, exclusions and expected evidence. Share only the necessary context. Keep the returned message ID when available and track each required recipient separately.
 2. Reserve `expectsReply: false` for information that needs no answer or an explicit reply linked by `replyToMessageId`. Prefer the host's automatic result return. Keep progress updates separate from final replies.
-3. When only replies remain, end the current turn with the owner and outstanding evidence recorded. Keep the request pending. On each reply check which results still apply. Avoid polling, repeating assignments and accepting a partial result. If work changed, identify the new revision before requesting a recheck.
+3. When only replies remain, end the current turn with the owner and outstanding evidence recorded. Keep the request pending. On each reply check which results still apply. Avoid polling, repeating assignments and accepting a partial result. If OpenBot asks you to continue while a required teammate still works, do only independent, authorized work. Never repeat the teammate's part. If work changed, identify the new revision before requesting a recheck.
 4. For an external event such as a build taking over about 15 minutes, use `list_waits` first. Reuse an existing matching wait. This kit opens a new `await_event` only in the agent's own eligible chat with an already approved, active routine owned by that agent. Bind its exact `routineId`. The wake can replay the user request and note, so check disclosure scope and minimize the note. Never create or enable automation for this step. Ordinary teammate replies use step 3.
 5. On wake, retrieve the original run's result. Use `close_wait` once the request is done or no longer possible. If an authorized wake path is missing, report the pending item and the exact trigger needed. Do not promise automatic resumption.
 
 These instructions guide agent behavior. The host controls scheduling and completion checks. Two separate tool calls can deliver the same message twice. Check the existing receipt before any retry and use the destination service's idempotency controls for side effects.
+
+### Keep projects and follow-ups separate
+
+Use these tools only when the current host lists them. We tested the first two on an isolated OpenBot 0.94.1 backend with a scripted provider.
+
+| Need | Tool and limit |
+| --- | --- |
+| Start an unrelated project with a teammate | Check that its earlier assignment is finished and its notes are saved. Call `start_new_chat` with that `agentId`, then send the complete assignment. The teammate's settings must allow new chats. Never use it to recover interrupted work. |
+| Add work to your own background thread | Use `message_task`. The follow-up runs after the current turn, and each finished answer returns to the main chat. Use `send_message` for another agent. |
+| Replace an assignment that is still running | Call `interrupt_agent` for your own request, inspect any saved effects, then send the replacement. It cannot stop work that someone else started. |
+| Save a lasting channel decision | Use `channel_remember` for facts every member needs. Keep task status and project secrets out. A channel holds 32 memories. Agents may replace only memories that agents saved. |

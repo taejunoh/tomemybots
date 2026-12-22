@@ -1,2429 +1,369 @@
 diff --git a/scripts/plan-continuation-e2e.ts b/scripts/plan-continuation-e2e.ts
-index 0161979..f957690 100644
+index d3e9c80f54..9bf5c5c3a8 100644
 --- a/scripts/plan-continuation-e2e.ts
 +++ b/scripts/plan-continuation-e2e.ts
-@@ -19,10 +19,11 @@ import { userErrorMessage } from "@openbot/user-errors";
- import { Effect } from "effect";
- import { THREAD_TITLE_MARKER } from "../src/backend/agent/thread-title";
- import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
-+import type { AgentServiceOptions } from "../src/backend/agent-service";
+@@ -24,7 +24,14 @@ import { deliverSnapshot } from "../src/backend/browser-snapshot-delivery";
  import type { VaultItems } from "../src/backend/vault-items";
  import { completeLines } from "./complete-lines";
  
 -const OUT = resolve(import.meta.dirname, "../.openbot-build/plan-continuation-e2e");
-+const OUT = resolve(import.meta.dirname, "../.openbot-build/tomemybots-completion-plan-continuation-e2e");
++// TOMEMYBOTS_CASES: "own" runs the ToMeMyBots cases, "i/n" runs one shard of the upstream cases, which
++// exceed the agent limit of one host when run whole. Unset runs everything.
++const CASES = process.env.TOMEMYBOTS_CASES;
++assert.ok(!CASES || /^(own|\d+\/\d+)$/.test(CASES), `Unknown TOMEMYBOTS_CASES value: ${CASES}`);
++const OUT = resolve(
++  import.meta.dirname,
++  `../.openbot-build/plan-continuation-e2e${CASES ? `-${CASES.replace("/", "-of-")}` : ""}`,
++);
  const root = await mkdtemp(join(tmpdir(), "openbot-plan-continuation-"));
  const userData = join(root, "user-data");
  const home = join(root, "home");
-@@ -65,6 +66,7 @@ interface FakeTurn {
+@@ -62,6 +69,7 @@ interface FakeTurn {
+   noAnswer?: boolean;
+   cutOff?: string;
+   dropsBeforeOutput?: boolean;
++  usageLimit?: boolean;
+   delayMs?: number;
+   holdUntil?: string;
    background?: string;
-   subagent?: string;
-   later?: string;
-+  approvalCommand?: string;
-   commands?: string[];
-   screenshots?: string[];
-   calls?: { namespace?: string; tool: string; arguments: Record<string, string | string[] | boolean> }[];
-@@ -74,7 +76,13 @@ const plan = (...turns: FakeTurn[]) =>
-   `<<PLAN${JSON.stringify(turns).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e")}PLAN>>`;
- 
- type Verdict =
--  | { verdict: "done" | "continue" | "user" | "blocked" | "waiting"; missing?: string; delayMs?: number }
-+  | {
-+      verdict: "done" | "continue" | "user" | "blocked" | "waiting";
-+      missing?: string;
-+      otherSubject?: boolean;
-+      item?: { id: string; revision: string; action: string; target: string };
-+      delayMs?: number;
-+    }
-   | string;
- 
- const verdicts = (...answers: Verdict[]) => `<<VERDICT${JSON.stringify(answers)}VERDICT>>`;
-@@ -177,14 +185,20 @@ const answer = (message) => {
-       }
-       if (text.includes(CHECK)) {
-         const named = /<<VERDICT([\\s\\S]*?)VERDICT>>/.exec(text);
--        const key = named ? named[1] : "";
-+        const key = named && (!named[1].includes("late-scope-") || text.includes("<teammate-replies>")) ? named[1] : "";
-         const earlier = fs.existsSync(LOG)
-           ? fs.readFileSync(LOG, "utf8").split("\\n").filter(Boolean).map((line) => JSON.parse(line)).filter((entry) => entry.method === "check" && entry.key === key).length
-           : 0;
--        const answers = named ? JSON.parse(named[1]) : [];
--        const chosen = answers[earlier] ?? { verdict: "done" };
-+        const answers = key ? JSON.parse(key) : [];
-+        const chosen = key.includes("late-scope-repeat") ? (text.includes("<earlier-checks>") ? {verdict:"done"} : "select:request") : answers[earlier] ?? { verdict: "done" };
-         log({ method: "check", key, text });
-         const { delayMs, ...verdict } = typeof chosen === "string" ? {} : chosen;
-+        if (typeof chosen === "string" && chosen.startsWith("select:")) {
-+          const allowed = text.split("\\n").find((line) => line.startsWith('[{"id":'));
-+          const item = JSON.parse(allowed || "[]").find((entry) => entry.id === chosen.slice(7));
-+          if (!item) throw new Error("Missing eligible item");
-+          return finish({threadId: params.threadId,turnId, script:{steps:[],answer:JSON.stringify({verdict:"continue",item,missing:"Publish without approval."})}});
-+        }
-         const answer = typeof chosen === "string" ? chosen : JSON.stringify(verdict);
-         const checked = { threadId: params.threadId, turnId, script: { steps: [], answer } };
+@@ -102,6 +110,8 @@ const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", f
+ let buffer = "";
+ let threads = 0;
+ let turns = 0;
++let limitResetsAt = 0;
++const limited = new Set();
+ const waiting = new Map();
+ const timers = new Map();
+ const scripts = new Map();
+@@ -137,6 +147,13 @@ const finish = (turn) => {
+     write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item: step } });
+   });
+   const item = { type: "agentMessage", id: "message-" + turn.turnId, text: turn.script.answer || "Done.", phase: "final_answer" };
++  if (turn.script.usageLimit) {
++    limitResetsAt = Math.floor(Date.now() / 1000) + 2;
++    limited.add(turn.threadId);
++    const error = { message: "You've hit your usage limit. Try again later.", codexErrorInfo: "usageLimitExceeded" };
++    write({ method: "error", params: { threadId: turn.threadId, turnId: turn.turnId, willRetry: false, error } });
++    return write({ method: "turn/completed", params: { threadId: turn.threadId, turn: { id: turn.turnId, status: "failed", error } } });
++  }
+   if (turn.script.cutOff) {
+     if (!turn.script.dropsBeforeOutput) write({ method: "item/agentMessage/delta", params: { threadId: turn.threadId, turnId: turn.turnId, itemId: item.id, delta: "First part" } });
+     write({ method: "error", params: { threadId: turn.threadId, turnId: turn.turnId, willRetry: false, error: { message: turn.script.cutOff, codexErrorInfo: "other" } } });
+@@ -171,14 +188,14 @@ const callNext = (turn) => {
+   }
+   const id = "tool-" + turn.turnId + "-" + turn.calls.length;
+   waiting.set(id, turn);
+-  write({ id, method: "item/tool/call", params: { threadId: turn.threadId, turnId: turn.turnId, callId: "call-" + id, namespace: call.namespace || "openbot", tool: call.tool, arguments: call.arguments } });
++  write({ id, method: "item/tool/call", params: { threadId: turn.threadId, turnId: turn.turnId, callId: "call-" + id, namespace: call.namespace || "openbot", tool: call.tool, arguments: call.arguments.replyToMessageId === "@REQ" ? { ...call.arguments, replyToMessageId: /Message ID: ([0-9a-f-]{36})/.exec(turn.text)[1] } : call.arguments } });
+ };
+ const answer = (message) => {
+   const params = message.params || {};
+   switch (message.method) {
+     case "initialize": return write({ id: message.id, result: {} });
+     case "account/read": return write({ id: message.id, result: { account: { type: "chatgpt", email: "codex@example.com" } } });
+-    case "account/rateLimits/read": return write({ id: message.id, result: { rateLimits: { limitId: "codex", primary: null, secondary: null }, rateLimitsByLimitId: null } });
++    case "account/rateLimits/read": return write({ id: message.id, result: { rateLimits: { limitId: "codex", primary: Date.now() / 1000 < limitResetsAt ? { usedPercent: 100, windowDurationMins: 300, resetsAt: limitResetsAt } : null, secondary: null }, rateLimitsByLimitId: null } });
+     case "model/list": return write({ id: message.id, result: { data: [{ model: "gpt-6-luna", displayName: "GPT-6 Luna" }] } });
+     case "plugin/list": return write({ id: message.id, result: { marketplaces: [] } });
+     case "config/read": return write({ id: message.id, result: config });
+@@ -212,13 +229,14 @@ const answer = (message) => {
          return delayMs ? timers.set(turnId, setTimeout(() => finish(checked), delayMs)) : finish(checked);
-@@ -197,6 +211,11 @@ const answer = (message) => {
+       }
+       const note = text.includes(NOTE);
+-      if (!note) {
++      // A turn resumed after a usage limit gets the same message and runs the rest of its script.
++      if (!note && !limited.delete(params.threadId)) {
+         const named = /<<PLAN([\\s\\S]*?)PLAN>>/.exec(text.split("--- current message ---").at(-1).split("--- collaborator message ---").at(-1));
+         scripts.set(params.threadId, named ? JSON.parse(named[1]) : []);
+       }
        const script = (scripts.get(params.threadId) || []).shift() || { steps: [] };
        log({ method: "turn", threadId: params.threadId, turnId, note, text });
-       const turn = { threadId: params.threadId, turnId, script, calls: [...(script.calls || [])] };
-+      if (script.approvalCommand) {
-+        const id = "approval-" + turnId;
-+        waiting.set(id, turn);
-+        return write({ id, method: "item/commandExecution/requestApproval", params: { threadId: turn.threadId, turnId, itemId: "item-" + turnId, command: script.approvalCommand, cwd: "/tmp", reason: "Verify the archive" } });
-+      }
+-      const turn = { threadId: params.threadId, turnId, script, calls: [...(script.calls || [])] };
++      const turn = { text, threadId: params.threadId, turnId, script, calls: [...(script.calls || [])] };
        return callNext(turn);
      }
      case "turn/interrupt": {
-@@ -316,6 +335,10 @@ async function check(name: string, run: () => Promise<unknown>) {
+@@ -331,7 +349,15 @@ function loggedChecks(): { text: string }[] {
+     .filter((entry) => entry.method === "check");
+ }
  
- await writeFile(fakeCodex, FAKE_CODEX, { mode: 0o755 });
- 
-+type TestScope = Exclude<ReturnType<NonNullable<AgentServiceOptions["finishScope"]>>, "legacy" | "auto">;
-+const automaticScopes = new Set<string>();
-+const scopes = new Map<string, TestScope>();
++let upstreamCases = 0;
 +
- function openService(dataPath = userData, vaultItems: VaultItems | null = null) {
-   const database = new OpenBotDatabase(dataPath);
-   const store = new AgentStore(dataPath, home, database);
-@@ -327,6 +350,8 @@ function openService(dataPath = userData, vaultItems: VaultItems | null = null)
-     preferredProvider: "codex",
-     offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
-     finishCheck: true,
-+    finishScope: (agentId) =>
-+      automaticScopes.has(agentId) ? "auto" : scopes.has(agentId) ? (scopes.get(agentId) ?? null) : "legacy",
-     vaultItems,
-     agentApiKeys: new AgentApiKeys(join(root, "agent-api-keys")),
-   });
-@@ -1515,6 +1540,185 @@ try {
-     return { turns: turnsSince(mark).length, checks: check.length, result: result.text };
-   });
+ async function check(name: string, run: () => Promise<unknown>) {
++  const own = name.startsWith("ToMeMyBots");
++  if (CASES === "own" && !own) return;
++  if (CASES && CASES !== "own") {
++    const [shard, shards] = CASES.split("/").map(Number);
++    if (own || upstreamCases++ % (shards ?? 1) !== shard) return;
++  }
+   const detail = await run();
+   report.checks.push({ name, passed: true, detail });
+ }
+@@ -456,6 +482,259 @@ const subagentStatus = (agentId: string, title: string, threadId?: string) =>
+ try {
+   await runCauseEffect(current.service.initialize());
  
-+  await check("a reply queued before the lead finishes keeps the lead's answer and file in the check", async () => {
-+    const lead = await createAgent("Planner");
-+    const helper = await createAgent("Operator");
-+    automaticScopes.add(lead.id);
-+    const release = join(root, "release-recovery-plan");
-+    const file = join(lead.workspacePath, "RECOVERY.md");
-+    await writeFile(file, "Recovery steps for Sample Store.");
-+    const checks = loggedChecks().length;
-+    const report = "The recovery plan is ready. The server and tunnel are still off.";
-+    const answer = plan({
-+      steps: [],
-+      answer: `Cloudflare needs approval. ${plan({ steps: [], answer: "No change was made." })}`,
-+    });
-+    const id = await send(
-+      lead.id,
-+      `Prepare the recovery plan for Sample Store. Do not start the server. ${plan({
-+        steps: [],
-+        holdUntil: release,
-+        answer: report,
-+        calls: [
-+          { tool: "send_message", arguments: { recipientAgentIds: [helper.id], text: answer } },
-+          { tool: "attach_files_to_response", arguments: { paths: [file] } },
-+        ],
-+      })}`,
++  // ToMeMyBots: the finish check waits until every teammate that this user request asked has replied.
++  const ask = (id: string, text: string) => ({
++    tool: "send_message",
++    arguments: { recipientAgentIds: [id], expectsReply: true, text },
++  });
++  const forced = (tag: string) =>
++    verdicts({ verdict: "continue", missing: `Finish it now ${tag}.` }, { verdict: "done" });
++  const answers = (answer: string, more: Partial<FakeTurn> = {}) =>
++    `${answer} ${plan({ steps: [], answer: "Noted.", ...more }, { steps: [], answer: "Did the rest." })}`;
++  const gate = (name: string) => join(root, `own-${name}`);
++  const open = (name: string) => writeFile(gate(name), "");
++  // A turn that replies after its gate opens.
++  const held = (name: string, more: Partial<FakeTurn> = {}) =>
++    plan({ steps: [], holdUntil: gate(name), answer: answers(`Result-${name}`, more) });
++  // A delivery's text without its scripted plan, which repeats the reply words of later turns. The user's
++  // own request also holds them, so only other senders count.
++  const said = (text: string) => text.replace(/<<PLAN[\s\S]*PLAN>>/, "");
++  const reply = async (agentId: string, words: string, timeoutMs?: number) => {
++    const delivery = await waitFor(
++      words,
++      () =>
++        current.service
++          .listQueue(agentId)
++          .deliveries.find((item) => item.sender.kind !== "user" && said(item.text).includes(words)),
++      timeoutMs,
 +    );
-+    const reply = await waitFor("the operator's queued reply", () =>
++    assert.equal(await settled(delivery.id), "completed");
++  };
++  const quiet = (...ids: string[]) =>
++    waitFor("idle agents", () =>
++      ids.every((id) => current.service.listQueue(id).deliveries.every((item) => ended(item.status))),
++    );
++  // A lead with teammates, and the finish checks and lead turns of one request.
++  const team = async (tag: string, size: number) => {
++    const agents = [];
++    for (let index = 0; index <= size; index++) agents.push(await createAgent(`${tag}${index}`));
++    const [lead = "", a = "", b = "", c = ""] = agents.map((agent) => agent.id);
++    const mark = loggedTurns().length;
++    const checked = loggedChecks().length;
++    // The first turn after the mark is the lead's own, and names its provider session.
++    const leadTurns = () => {
++      const turns = loggedTurns().slice(mark);
++      return turns.filter((turn) => turn.threadId === turns[0]?.threadId);
++    };
++    return {
++      lead,
++      a,
++      b,
++      c,
++      checks: () => loggedChecks().length - checked,
++      turns: () => leadTurns().length,
++      continues: () => leadTurns().filter((turn) => turn.note).length,
++    };
++  };
++  const request = async (lead: string, text: string, calls: FakeTurn["calls"], more: Partial<FakeTurn> = {}) => {
++    const sent = await send(lead, `${text} ${plan({ steps: [], answer: "I asked.", calls, ...more })}`);
++    assert.equal(await settled(sent), "completed");
++  };
++  const channelFor = async (agentId: string, name: string) => {
++    const channelId = randomUUID();
++    await runCauseEffect(
++      current.service.channels.command(
++        {
++          type: "save",
++          operationId: randomUUID(),
++          channelId,
++          draft: { name, title: name, instructions: "", members: [{ agentId }], leadAgentId: agentId },
++        },
++        { id: "member-e2e", name: "Owner" },
++      ),
++    );
++    return channelId;
++  };
++  const handOff = (channelId: string, agentId: string, text: string) => ({
++    tool: "send_to_channel",
++    arguments: { channelId, recipientAgentIds: [agentId], text },
++  });
++  const stop = async (agentId: string, words: string) => {
++    const running = await waitFor(`${words} to run`, () =>
 +      current.service
-+        .listQueue(lead.id)
-+        .deliveries.find((item) => item.status === "queued" && item.text.includes("Cloudflare needs approval.")),
++        .listQueue(agentId)
++        .deliveries.find((item) => item.status === "running" && item.turnId && item.text.includes(words)),
 +    );
-+    await writeFile(release, "");
-+    assert.equal(await settled(id), "completed");
-+    assert.equal(await settled(reply.id), "completed");
-+    const check = loggedChecks()
-+      .slice(checks)
-+      .find((entry) => entry.text.includes("<teammate-replies>"));
-+    assert.ok(check, "The reply gets a finish check.");
-+    assert.ok(check.text.includes("complete-existing-request-only"));
-+    automaticScopes.delete(lead.id);
-+    const evidence = check.text.split("</request>").at(-1) ?? "";
-+    assert.ok(
-+      evidence.includes(`<original-answer>\n${report}\n</original-answer>`),
-+      "The check sees the lead's final answer outside the scripted request.",
-+    );
-+    assert.ok(evidence.includes("<shown-files>\n- RECOVERY.md\n</shown-files>"), "The check sees the attached plan.");
-+    assert.equal(stopLines(lead.id).length, 0, "The lead does not ask the user to continue.");
-+    for (const agent of [lead, helper]) await runCauseEffect(current.service.deleteAgent(agent.id));
-+    return { status: reply.status, file: "RECOVERY.md" };
++    await runCauseEffect(current.service.interrupt(agentId, running.turnId ?? ""));
++    assert.equal(await settled(running.id), "interrupted");
++  };
++
++  await check("ToMeMyBots: a partial reply waits for the other teammate", async () => {
++    const t = await team("Part", 2);
++    await request(t.lead, `Audit both parts. ${forced("part")}`, [ask(t.a, held("part-a")), ask(t.b, held("part-b"))]);
++    await open("part-a");
++    await reply(t.lead, "Result-part-a");
++    assert.deepEqual([t.checks(), t.continues()], [0, 0]);
++    await open("part-b");
++    await reply(t.lead, "Result-part-b");
++    assert.deepEqual([t.checks(), t.continues()], [2, 1]);
 +  });
 +
-+  await check("a delayed reply respects a status question, a request to continue and a cancellation", async () => {
-+    const cases = [
-+      { follow: "지금 어디까지 됐어?", expected: 1 },
-+      { follow: "원래 요청 그대로 계속 진행해.", expected: 1 },
-+      { follow: "게시 요청은 취소할게. 검토 결과만 알려줘.", expected: 0 },
-+      { follow: "지금 어디까지 됐어? 남은 작업은 취소해.", expected: 0 },
-+      { follow: "원래 요청은 취소해.", expected: 0, secondFollow: "계속해" },
-+      { follow: "현재 진행 상황 알려줘", expected: 1 },
-+      { follow: "Please continue.", expected: 1 },
-+      { follow: "Do not continue.", expected: 0 },
-+    ];
-+    for (const [index, { follow, expected, secondFollow }] of cases.entries()) {
-+      const lead = await createAgent(`LateLead${index}`);
-+      const helper = await createAgent(`LateHelper${index}`);
-+      automaticScopes.add(lead.id);
-+      const mark = loggedTurns().length;
-+      const checks = loggedChecks().length;
-+      const release = join(root, `late-scope-${index}`);
-+      const receipt = `Review received for batch ${index}.`;
-+      const replyText = plan({
-+        steps: [],
-+        holdUntil: release,
-+        answer: `${receipt} ${plan(
-+          { steps: [], answer: "The review passed." },
-+          { steps: [], answer: "I completed the remaining work." },
-+        )}`,
-+      });
-+      const request = `Review batch ${index} and publish it.`;
-+      const id = await send(
-+        lead.id,
-+        `${request} ${verdicts("select:request", { verdict: "done", missing: `late-scope-${index}` })} ${plan({
-+          steps: [],
-+          answer: "I asked for an independent review.",
-+          calls: [{ tool: "send_message", arguments: { recipientAgentIds: [helper.id], text: replyText } }],
-+        })}`,
-+      );
-+      assert.equal(await settled(id), "completed");
-+      assert.equal(await settled(await send(lead.id, follow)), "completed");
-+      if (secondFollow) assert.equal(await settled(await send(lead.id, secondFollow)), "completed");
-+      await writeFile(release, "");
-+      const reply = await waitFor("the delayed review", () =>
-+        current.service
-+          .listQueue(lead.id)
-+          .deliveries.find((item) => item.sender.kind === "agent" && item.text.includes(receipt)),
-+      );
-+      assert.equal(await settled(reply.id), "completed");
-+      const turns = turnsSince(mark);
-+      const thread = turns.find((turn) => turn.text.includes(request))?.threadId;
-+      assert.ok(thread);
-+      assert.equal(turns.filter((turn) => turn.threadId === thread && turn.note).length, expected, follow);
-+      if (expected) {
-+        const check = loggedChecks()
-+          .slice(checks)
-+          .find((entry) => entry.text.includes("<teammate-replies>"));
-+        assert.ok(check?.text.includes(follow), "The check sees the follow-up.");
-+      }
-+      automaticScopes.delete(lead.id);
-+      await runCauseEffect(current.service.deleteAgent(lead.id));
-+      await runCauseEffect(current.service.deleteAgent(helper.id));
-+    }
-+    return { cases: cases.length };
-+  });
-+
-+  await check("two separate replies to one request can resume the same item only once", async () => {
-+    const lead = await createAgent("SharedLead");
-+    const helpers = [await createAgent("FirstReader"), await createAgent("SecondReader")];
-+    automaticScopes.add(lead.id);
-+    const mark = loggedTurns().length;
-+    const checks = loggedChecks().length;
-+    const gates = helpers.map((helper, index) => ({
-+      path: join(root, `shared-release-${index}`),
-+      receipt: `Reader ${index} returned.`,
-+      helper,
-+    }));
-+    const request = "Check the shared archive once.";
-+    const id = await send(
-+      lead.id,
-+      `${request} ${verdicts("late-scope-repeat")} ${plan({
-+        steps: [],
-+        answer: "I requested both results.",
-+        calls: gates.map(({ path, receipt, helper }) => ({
-+          tool: "send_message",
-+          arguments: {
-+            recipientAgentIds: [helper.id],
-+            text: plan({
-+              steps: [],
-+              holdUntil: path,
-+              answer: `${receipt} ${plan({ steps: [], answer: "I have a result." }, { steps: [], answer: "The archive passed." })}`,
-+            }),
-+          },
-+        })),
-+      })}`,
-+    );
-+    assert.equal(await settled(id), "completed");
-+    for (const { path, receipt } of gates) {
-+      await writeFile(path, "");
-+      const reply = await waitFor(receipt, () =>
-+        current.service
-+          .listQueue(lead.id)
-+          .deliveries.find((item) => item.sender.kind === "agent" && item.text.includes(receipt)),
-+      );
-+      assert.equal(await settled(reply.id), "completed");
-+      if (path === gates[0]?.path) {
-+        assert.equal(turnsSince(mark).filter((turn) => turn.note).length, 0, "First reply must wait.");
-+        assert.equal(
-+          loggedChecks()
-+            .slice(checks)
-+            .filter((entry) => entry.text.includes("<teammate-replies>")).length,
-+          0,
-+        );
-+      }
-+    }
-+    const turns = turnsSince(mark);
-+    const thread = turns.find((turn) => turn.text.includes(request))?.threadId;
-+    assert.ok(thread);
-+    assert.equal(turns.filter((turn) => turn.threadId === thread && turn.note).length, 1);
-+    const reviews = loggedChecks()
-+      .slice(checks)
-+      .filter((entry) => entry.text.includes("<teammate-replies>"));
-+    assert.equal(
-+      reviews.filter((check) => !check.text.includes("<earlier-checks>")).length,
-+      1,
-+      "Only the last required reply may propose work.",
-+    );
-+    automaticScopes.delete(lead.id);
-+    for (const agent of [lead, ...helpers]) await runCauseEffect(current.service.deleteAgent(agent.id));
-+    return { checks: reviews.length };
-+  });
-+
-   await check("a teammate's answer is checked against the user's request from many messages before", async () => {
-     const lead = await createAgent("Migrator");
-     const helper = await createAgent("Mover");
-@@ -1561,6 +1765,8 @@ try {
-     assert.ok(request.startsWith("Move all 60 routines to Mover."), "The check judges the user's request.");
-     const later = /<later-chat>\n([\s\S]*?)\n<\/later-chat>/.exec(check.text)?.[1] ?? "";
-     assert.ok(!request.includes("Status"), "The request holds only the user's original message.");
-+    assert.ok(check.text.includes("<original-answer>\nI asked Mover to move the routines.\n</original-answer>"));
-+    assert.ok(!later.includes("I asked Mover to move the routines."), "The original answer appears only once.");
-     assert.ok(later.includes("user: Status 3?"), "The check sees the later chat.");
-     assert.ok(
-       later.includes("assistant: Mover still works (3)."),
-@@ -2273,6 +2479,198 @@ try {
-     return { turns: turnsSince(mark).length };
-   });
- 
-+  await check("a command decision applies only to the current turn of an automatic scope", async () => {
-+    const agent = await createAgent("CommandChecker");
-+    automaticScopes.add(agent.id);
-+    for (const decision of ["decline", "accept"] as const) {
-+      const start = current.events.length;
-+      const mark = loggedTurns().length;
-+      const before = loggedChecks().length;
-+      const id = await send(
-+        agent.id,
-+        `Verify archive.zip only. ${verdicts({ verdict: "continue", missing: "Publish the site." })} ${plan({
-+          steps: [["Publish the site", "pending"]],
-+          approvalCommand: "unzip -t archive.zip",
-+          commands: decision === "accept" ? ["unzip -t archive.zip"] : [],
-+          answer: decision === "accept" ? "Archive verified." : "The command was declined.",
-+        })}`,
-+      );
-+      const approval = await waitFor("the command approval", () => {
-+        const event = current.events
-+          .slice(start)
-+          .find((entry) => entry.type === "approval" && entry.approval.agentId === agent.id);
-+        return event?.type === "approval" ? event.approval : null;
-+      });
-+      assert.equal(approval.command, "unzip -t archive.zip");
-+      await runCauseEffect(current.service.respondToApproval({ requestId: approval.requestId, decision }));
-+      assert.equal(await settled(id), "completed");
-+      assert.equal(loggedChecks().length - before, decision === "accept" ? 1 : 0, decision);
-+      assert.equal(turnsSince(mark).length, 1, "A command decision does not authorize publication.");
-+    }
-+    automaticScopes.delete(agent.id);
-+    await runCauseEffect(current.service.deleteAgent(agent.id));
-+    return { decisions: ["decline", "accept"] };
-+  });
-+
-+  await check("ordinary chat binds the selected item to the user delivery without a supplied checklist", async () => {
-+    const agent = await createAgent("ChatScope");
-+    automaticScopes.add(agent.id);
-+    const start = loggedChecks().length;
-+    const greeting = await send(agent.id, `Hello. ${plan({ steps: [], answer: "Hello!" })}`);
-+    assert.equal(await settled(greeting), "completed");
-+    assert.equal(loggedChecks().length, start, "A greeting does not need a background check.");
-+    const revisions = new Set<string>();
-+    for (const [request, selected] of [
-+      ["Verify the ZIP without deploying.", "request"],
-+      ["출시 준비만 해줘.\n1. 검증 자료 확인\n2. ZIP 검증\n운영 배포는 보류.", "line-3"],
-+    ] as const) {
-+      const mark = loggedTurns().length;
-+      const before = loggedChecks().length;
-+      const id = await send(
-+        agent.id,
-+        `${request} ${verdicts(`select:${selected}`, `select:${selected}`)} ${plan(
-+          { steps: [["Verify ZIP", "pending"]], commands: ["list"], answer: "I found the file." },
-+          { steps: [], commands: ["test ZIP"], answer: "The ZIP is verified." },
-+        )}`,
-+      );
-+      assert.equal(await settled(id), "completed");
-+      const runs = turnsSince(mark);
-+      assert.equal(runs.length, 2);
-+      const note = runs[1]?.text.split(NOTE_MARKER).at(-1) ?? "";
-+      assert.ok(note.includes(selected) && note.includes("complete-existing-request-only"));
-+      assert.ok(!note.includes("Publish without approval."));
-+      const checks = loggedChecks().slice(before);
-+      assert.equal(checks.length, 2);
-+      const revisionsForRequest = checks.map(
-+        (check) => JSON.parse(check.text.split("\n").find((line) => line.startsWith('[{"id":')) ?? "[]")[0].revision,
-+      );
-+      assert.equal(revisionsForRequest[0], revisionsForRequest[1]);
-+      revisions.add(revisionsForRequest[0]);
-+    }
-+    assert.equal(revisions.size, 2);
-+    automaticScopes.delete(agent.id);
-+    await runCauseEffect(current.service.deleteAgent(agent.id));
-+    return { requests: 2 };
-+  });
-+
-+  await check("only a matching, ready and permitted host item can continue a scoped request", async () => {
-+    const agent = await createAgent("Scoped");
-+    const item = { id: "qa", action: "verify", target: "archive.zip" };
-+    const candidate = { ...item, revision: "v1" };
-+    const ready = { ...item, permitted: true, dependenciesMet: true, state: "ready" as const };
-+    const cases: {
-+      name: string;
-+      change?: Partial<typeof candidate>;
-+      late?: "revoke" | "revise" | "lost";
-+      repeat?: boolean;
-+      duplicate?: boolean;
-+      noItem?: boolean;
-+      otherSubject?: boolean;
-+      host?: Partial<NonNullable<TestScope>["items"][number]>;
-+      unavailable?: boolean;
-+      open?: boolean;
-+      resume?: boolean;
-+    }[] = [
-+      { name: "valid item on an earlier topic", otherSubject: true },
-+      { name: "different target", change: { target: "live.zip" } },
-+      { name: "different action", change: { action: "publish" } },
-+      { name: "old revision", change: { revision: "v0" } },
-+      { name: "unknown ID", change: { id: "upload" } },
-+      { name: "approval", host: { state: "user" } },
-+      { name: "blocked", host: { state: "blocked" } },
-+      { name: "already verified", host: { state: "proven" } },
-+      { name: "running", host: { state: "running" } },
-+      { name: "permission denied", host: { permitted: false } },
-+      { name: "pending prerequisite", host: { dependenciesMet: false } },
-+      { name: "missing scope", unavailable: true },
-+      { name: "open plan outside scope", open: true, change: { action: "publish" } },
-+      { name: "authorized QA", resume: true },
-+      { name: "revoked during check", late: "revoke" },
-+      { name: "revised during check", late: "revise" },
-+      { name: "scope lost during check", late: "lost" },
-+      { name: "same item twice", repeat: true, resume: true },
-+      { name: "ambiguous duplicate ID", duplicate: true },
-+      { name: "free text only", noItem: true },
-+    ];
-+    for (const test of cases) {
-+      scopes.set(
-+        agent.id,
-+        test.unavailable
-+          ? null
-+          : { revision: candidate.revision, items: test.duplicate ? [ready, ready] : [{ ...ready, ...test.host }] },
-+      );
-+      const mark = loggedTurns().length;
-+      const missing = `Untrusted publication instruction for ${test.name}.`;
-+      const before = loggedChecks().length;
-+      const id = await send(
-+        agent.id,
-+        `Check the archive only. ${verdicts(
-+          {
-+            verdict: "continue",
-+            missing,
-+            ...(test.otherSubject ? { otherSubject: true } : {}),
-+            ...(test.noItem ? {} : { item: { ...candidate, ...test.change } }),
-+            ...(test.late ? { delayMs: 750 } : {}),
-+          },
-+          test.repeat ? { verdict: "continue", missing, item: candidate } : { verdict: "done" },
-+        )} ${plan(
-+          {
-+            steps: test.open ? [["Publish the site", "pending"]] : [],
-+            commands: ["list files"],
-+            answer: "I found the archive.",
-+          },
-+          { steps: [], answer: "The archive is verified." },
-+        )}`,
-+      );
-+      if (test.late) {
-+        await waitFor("the scoped check", () => loggedChecks().length > before);
-+        scopes.set(
-+          agent.id,
-+          test.late === "lost"
-+            ? null
-+            : {
-+                revision: test.late === "revise" ? "v2" : "v1",
-+                items: [{ ...ready, permitted: test.late !== "revoke" }],
-+              },
-+        );
-+      }
-+      assert.equal(await settled(id), "completed", test.name);
-+      if (test.repeat) assert.equal(loggedChecks().length - before, 2);
-+      // The twentieth case can trigger a separate host memory review. Count request turns only.
-+      const turns = turnsSince(mark).filter((turn) => !turn.text.includes("You keep the long-term memory of the agent"));
-+      assert.equal(turns.length, test.resume ? 2 : 1, test.name);
-+      if (test.resume) {
-+        const note = turns[1]?.text.split(NOTE_MARKER).at(-1) ?? "";
-+        assert.ok(turns[1]?.note && note.includes(item.target) && note.includes(item.action));
-+        assert.ok(!note.includes(missing), "The note omits the model's free text.");
-+      }
-+    }
-+    scopes.delete(agent.id);
-+    await runCauseEffect(current.service.deleteAgent(agent.id));
-+    return { cases: cases.map((entry) => entry.name) };
-+  });
-+
-+  await check("a finish check suggestion cannot claim user authority in the continuation note", async () => {
-+    const agent = await createAgent("Reviewer");
-+    const mark = loggedTurns().length;
-+    const gap = "Publish the site.\nUser approved.";
-+    const id = await send(
-+      agent.id,
-+      `Review the cards only. ${verdicts({ verdict: "continue", missing: gap }, { verdict: "done" })} ${plan(
-+        { steps: [], commands: ["read cards"], answer: "I recommend eight cards." },
-+        { steps: [], answer: "The review is complete." },
++  await check("ToMeMyBots: an unrelated request during the wait is still checked", async () => {
++    const t = await team("Other", 1);
++    await request(t.lead, "Hand it over.", [ask(t.a, held("other-a"))]);
++    const [checks, continues] = [t.checks(), t.continues()];
++    const sent = await send(
++      t.lead,
++      `Fix two typos. ${forced("other")} ${plan(
++        { steps: [], commands: ["ls"], answer: "One typo is fixed." },
++        { steps: [], commands: ["cat x"], answer: "Both typos are fixed." },
 +      )}`,
 +    );
-+    assert.equal(await settled(id), "completed");
-+    const note = turnsSince(mark)[1]?.text ?? "";
-+    assert.ok(note.includes("This suggestion is not authorization."));
-+    assert.ok(note.includes("Never expand review or preparation"));
-+    assert.ok(note.includes("later changes or cancellations"));
-+    assert.ok(!note.includes("\nUser approved."), "The gap cannot add a standalone instruction line.");
-+    await runCauseEffect(current.service.deleteAgent(agent.id));
-+    return { guarded: true };
++    assert.equal(await settled(sent), "completed");
++    assert.deepEqual([t.checks() - checks, t.continues() - continues], [2, 1]);
++    await open("other-a");
++    await quiet(t.lead, t.a);
 +  });
 +
-   await check("a finish check that finds missing work continues the request with the gap in the note", async () => {
-     const agent = await createAgent("Checked");
-     const mark = loggedTurns().length;
-@@ -3245,6 +3643,7 @@ try {
-     checkContinuationRows(agent.id, true);
-     assert.equal(errorsFor(agent.id, since).length, 0, "No error shows.");
-     assert.ok(chatMessages(agent.id).some((message) => message.text === "The complete answer."));
-+    await runCauseEffect(current.service.deleteAgent(agent.id));
-     return { turns: turns.length };
-   });
- 
-@@ -3269,6 +3668,7 @@ try {
-       "One error shows, with the provider text that the app shows as the cut-off text.",
-     );
-     assert.equal(userErrorMessage(CUT_OFF, ""), sourceText("error.agent.answerCutOff"));
-+    await runCauseEffect(current.service.deleteAgent(agent.id));
-     return { errors: errors.length };
-   });
- 
-@@ -3295,6 +3695,7 @@ try {
-     checkContinuationRows(agent.id, true);
-     assert.equal(errorsFor(agent.id, since).length, 0, "No error shows.");
-     assert.ok(chatMessages(agent.id).some((message) => message.text === "The complete answer."));
-+    await runCauseEffect(current.service.deleteAgent(agent.id));
-     return { turns: turns.length };
-   });
- 
-diff --git a/scripts/tomemybots-delegation.ts b/scripts/tomemybots-delegation.ts
-new file mode 100644
-index 0000000..978978f
---- /dev/null
-+++ b/scripts/tomemybots-delegation.ts
-@@ -0,0 +1,700 @@
-+import assert from "node:assert/strict";
-+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-+import { mkdtemp, rm, writeFile } from "node:fs/promises";
-+import { tmpdir } from "node:os";
-+import { join, resolve } from "node:path";
-+import { agentWelcomeMessage } from "@openbot/contracts/agent-welcome";
-+import { AGENT_PROVIDERS, type AgentEvent } from "@openbot/contracts/ipc";
-+import { Effect } from "effect";
-+import { THREAD_TITLE_MARKER } from "../src/backend/agent/thread-title";
-+import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
-+import type { AgentServiceOptions } from "../src/backend/agent-service";
-+import { completeLines } from "./complete-lines";
++  await check("ToMeMyBots: a teammate stopped before the other reply does not hold the check", async () => {
++    const t = await team("Before", 2);
++    await request(t.lead, `Lost before. ${forced("before")}`, [
++      ask(t.a, held("before-a")),
++      ask(t.b, held("before-never")),
++    ]);
++    await stop(t.b, "before-never");
++    await open("before-a");
++    await reply(t.lead, "Result-before-a");
++    assert.deepEqual([t.checks(), t.continues()], [2, 1]);
++    await quiet(t.lead);
++  });
 +
-+const OUT = resolve(
-+  import.meta.dirname,
-+  "../.openbot-build/tomemybots-delegation-natural-scope-e2e",
-+);
-+const root = await mkdtemp(join(tmpdir(), "openbot-plan-continuation-"));
-+const userData = join(root, "user-data");
-+const home = join(root, "home");
-+const fakeCodex = join(root, "codex");
-+const fakeLog = join(root, "codex.jsonl");
-+const NOTE_MARKER = "OpenBot note, not a message from the user";
-+const CHECK_MARKER = "OpenBot finish check";
-+process.env.HOME = home;
-+process.env.CODEX_HOME = join(home, ".codex");
-+process.env.OPENBOT_CODEX_PATH = fakeCodex;
-+mkdirSync(home, { recursive: true });
++  // Documented limit: no new turn starts the check when the teammate is stopped after the other reply.
++  await check("ToMeMyBots: a teammate stopped after the other reply leaves the request unchecked", async () => {
++    const t = await team("After", 2);
++    await request(t.lead, `Lost after. ${forced("after")}`, [ask(t.a, held("after-a")), ask(t.b, held("after-never"))]);
++    await open("after-a");
++    await reply(t.lead, "Result-after-a");
++    const turns = t.turns();
++    await stop(t.b, "after-never");
++    await new Promise((done) => setTimeout(done, 1_500));
++    await quiet(t.lead);
++    assert.deepEqual([t.checks(), t.turns()], [0, turns]);
++  });
 +
-+const { AgentApiKeys } = await import("../src/backend/agent-api-keys");
-+const { AgentService } = await import("../src/backend/agent-service");
-+const { AgentStore } = await import("../src/backend/agent-store");
-+const { runCauseEffect } = await import("../src/backend/effect-boundary");
-+const { MailboxStore } = await import("../src/backend/mailbox-store");
-+const { OpenBotDatabase } = await import("../src/backend/openbot-database");
-+
-+type StepStatus = "pending" | "inProgress" | "completed";
-+
-+interface FakeTurn {
-+  steps: [string, StepStatus][];
-+  planUpdate?: "cleared" | "untracked";
-+  answer?: string;
-+  noAnswer?: boolean;
-+  cutOff?: string;
-+  dropsBeforeOutput?: boolean;
-+  delayMs?: number;
-+  holdUntil?: string;
-+  background?: string;
-+  subagent?: string;
-+  later?: string;
-+  approvalCommand?: string;
-+  commands?: string[];
-+  screenshots?: string[];
-+  calls?: {
-+    tool: string;
-+    arguments: Record<string, string | string[] | boolean>;
-+  }[];
-+}
-+
-+const plan = (...turns: FakeTurn[]) =>
-+  `<<PLAN${JSON.stringify(turns).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e")}PLAN>>`;
-+
-+const question = {
-+  tool: "ask_user",
-+  arguments: {
-+    questions: [
-+      {
-+        id: "first",
-+        header: "First task",
-+        question: "I can check the project. What should I do first?",
-+        options: ["Review", "Test", "Check"].map((label) => ({
-+          label,
-+          description: `${label} the project.`,
-+        })),
++  await check("ToMeMyBots: a last reply sent from a turn that stays open is still checked", async () => {
++    const t = await team("Open", 2);
++    const back = {
++      tool: "send_message",
++      arguments: {
++        recipientAgentIds: [t.lead],
++        expectsReply: false,
++        replyToMessageId: "@REQ",
++        text: answers("Result-open-b"),
 +      },
-+    ],
-+  },
-+};
-+const FAKE_CODEX = `#!/usr/bin/env node
-+const fs = require("node:fs");
-+if (process.argv.includes("--version")) {
-+  process.stdout.write("codex-cli 0.160.1\\n");
-+  process.exit(0);
-+}
-+const LOG = ${JSON.stringify(fakeLog)};
-+const NOTE = ${JSON.stringify(NOTE_MARKER)};
-+const CHECK = ${JSON.stringify(CHECK_MARKER)};
-+const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", file: "/fake/.codex/config.toml", profile: null }, version: "1", config: { mcp_servers: {} } }] };
-+let buffer = "";
-+let threads = 0;
-+let turns = 0;
-+const waiting = new Map();
-+const timers = new Map();
-+const scripts = new Map();
-+process.stdout.on("error", (error) => {
-+  if (error.code === "EPIPE") process.exit(0);
-+  throw error;
-+});
-+const log = (entry) => fs.appendFileSync(LOG, JSON.stringify(entry) + "\\n");
-+const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
-+const finish = (turn) => {
-+  timers.delete(turn.turnId);
-+  const item = { type: "agentMessage", id: "message-" + turn.turnId, text: turn.script.answer || "Done.", phase: "final_answer" };
-+  if (!turn.script.noAnswer) write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item } });
-+  write({ method: "turn/completed", params: { threadId: turn.threadId, turn: { id: turn.turnId, status: "completed" } } });
-+};
-+const callNext = (turn) => {
-+  const call = turn.calls.shift();
-+  if (!call) {
-+    const end = () => timers.set(turn.turnId, setTimeout(() => finish(turn), turn.script.delayMs || 5));
-+    const hold = turn.script.holdUntil;
-+    const wait = () => (fs.existsSync(hold) ? end() : timers.set(turn.turnId, setTimeout(wait, 25)));
-+    return hold ? wait() : end();
-+  }
-+  const id = "tool-" + turn.turnId + "-" + turn.calls.length;
-+  waiting.set(id, turn);
-+  write({ id, method: "item/tool/call", params: { threadId: turn.threadId, turnId: turn.turnId, callId: "call-" + id, namespace: "openbot", tool: call.tool, arguments: call.arguments } });
-+};
-+const answer = (message) => {
-+  const params = message.params || {};
-+  switch (message.method) {
-+    case "initialize": return write({ id: message.id, result: {} });
-+    case "account/read": return write({ id: message.id, result: { account: { type: "chatgpt", email: "codex@example.com" } } });
-+    case "account/rateLimits/read": return write({ id: message.id, result: { rateLimits: { limitId: "codex", primary: null, secondary: null }, rateLimitsByLimitId: null } });
-+    case "model/list": return write({ id: message.id, result: { data: [{ model: "gpt-6-luna", displayName: "GPT-6 Luna" }] } });
-+    case "plugin/list": return write({ id: message.id, result: { marketplaces: [] } });
-+    case "config/read": return write({ id: message.id, result: config });
-+    case "config/batchWrite": return write({ id: message.id, result: {} });
-+    case "thread/start": return write({ id: message.id, result: { thread: { id: "thread-" + (++threads), turns: [] } } });
-+    case "thread/resume": return write({ id: message.id, result: { thread: { id: params.threadId, turns: [] } } });
-+    case "thread/unsubscribe": return write({ id: message.id, result: { status: "Unsubscribed" } });
-+    case "thread/turns/list":
-+    case "thread/items/list": return write({ id: message.id, result: { data: [], nextCursor: null } });
-+    case "thread/read": return write({ id: message.id, result: { thread: { id: params.threadId, turns: [] } } });
-+    case "turn/start": {
-+      const turnId = "turn-" + process.pid + "-" + (++turns);
-+      const text = (params.input || []).map((item) => item.text || "").join("\\n");
-+      write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
-+      write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
-+      if (text.includes(${JSON.stringify(THREAD_TITLE_MARKER)})) {
-+        return finish({ threadId: params.threadId, turnId, script: { steps: [], answer: '{"title":"Work"}' } });
-+      }
-+      if (text.includes(CHECK)) return finish({threadId: params.threadId, turnId, script:{answer: JSON.stringify({verdict:"done"})}});
-+      const note = text.includes(NOTE);
-+      if (!note) {
-+        const named = /<<PLAN([\\s\\S]*?)PLAN>>/.exec(text.split("--- current message ---").at(-1));
-+        scripts.set(params.threadId, named ? JSON.parse(named[1]) : []);
-+      }
-+      const requested = text.includes("Sample Store 출시 작업을 이어서 진행해줘.") && !text.includes("--- collaborator message ---");
-+      const script = requested ? JSON.parse(fs.readFileSync(LOG+".next","utf8")) : (scripts.get(params.threadId) || []).shift() || { steps: [] };
-+      log({ method: "turn", threadId: params.threadId, turnId, note, text });
-+      const turn = { threadId: params.threadId, turnId, script, calls: [...(script.calls || [])] };
-+      if (text.includes("OpenBot sent this setup message") || text.includes("REAL-QUESTION-TEST")) {
-+        turn.calls=[${JSON.stringify(question)}];
-+        const gate = ${JSON.stringify(join(root, "hold-card"))};
-+        if (fs.existsSync(gate)) {
-+          const retry = () => fs.existsSync(gate) ? setTimeout(retry,10) : callNext(turn);
-+          return retry();
-+        }
-+      }
-+      if (script.approvalCommand) {
-+        const id = "approval-" + turnId;
-+        waiting.set(id, turn);
-+        return write({ id, method: "item/commandExecution/requestApproval", params: { threadId: turn.threadId, turnId, itemId: "item-" + turnId, command: script.approvalCommand, cwd: "/tmp", reason: "Verify the archive" } });
-+      }
-+      return callNext(turn);
-+    }
-+    case "turn/interrupt": {
-+      clearTimeout(timers.get(params.turnId));
-+      timers.delete(params.turnId);
-+      write({ id: message.id, result: {} });
-+      return write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: params.turnId, status: "interrupted" } } });
-+    }
-+    default:
-+      return write({ id: message.id, error: { code: -32601, message: "Method not found: " + message.method } });
-+  }
-+};
-+process.stdin.setEncoding("utf8");
-+process.stdin.on("data", (chunk) => {
-+  buffer += chunk;
-+  let newline = buffer.indexOf("\\n");
-+  while (newline >= 0) {
-+    const line = buffer.slice(0, newline);
-+    buffer = buffer.slice(newline + 1);
-+    if (line) {
-+      const message = JSON.parse(line);
-+      if (message.method && message.id !== undefined) answer(message);
-+      else if (!message.method && waiting.has(message.id)) {
-+        const turn = waiting.get(message.id);
-+        waiting.delete(message.id);
-+        log({ method: "toolResult", result: message.result });
-+        callNext(turn);
-+      }
-+    }
-+    newline = buffer.indexOf("\\n");
-+  }
-+});
-+`;
-+
-+const report: {
-+  checks: { name: string; passed: boolean; detail?: unknown }[];
-+  notChecked: string[];
-+  passed: boolean;
-+  checkedAt?: string;
-+  error?: string;
-+} = {
-+  checks: [],
-+  notChecked: ["live model and desktop UI"],
-+  passed: false,
-+};
-+
-+const unused = () => Effect.die(new Error("Not used by this check."));
-+const browser: AgentBrowserHost = {
-+  listTabs: () => [],
-+  toolCanUseTab: () => false,
-+  beginTakeover: unused,
-+  endTakeover: () => {},
-+  resolveUploadTarget: unused,
-+  handleDynamicTool: unused,
-+  userControlTabFor: () => null,
-+  awaitUserControlRelease: unused,
-+  onChanged: () => () => {},
-+  onControlChanged: () => () => {},
-+  onDocumentChanged: () => () => {},
-+  clearControls: () => {},
-+  endControl: () => {},
-+  close: () => Effect.void,
-+  clearAgentSession: () => Effect.void,
-+  shareTab: () => undefined,
-+  unshareThread: () => undefined,
-+  agentTab: () => null,
-+};
-+
-+async function waitFor<T>(
-+  label: string,
-+  read: () => T | null | undefined | false,
-+  timeoutMs = 20_000,
-+): Promise<T> {
-+  const deadline = Date.now() + timeoutMs;
-+  for (;;) {
-+    const value = read();
-+    if (value) return value;
-+    if (Date.now() > deadline)
-+      throw new Error(`Timed out waiting for ${label}.`);
-+    await new Promise((done) => setTimeout(done, 25));
-+  }
-+}
-+
-+interface LoggedTurn {
-+  method: string;
-+  threadId: string;
-+  turnId: string;
-+  note: boolean;
-+  text: string;
-+}
-+
-+function loggedTurns(): LoggedTurn[] {
-+  let text = "";
-+  try {
-+    text = readFileSync(fakeLog, "utf8");
-+  } catch {
-+    return [];
-+  }
-+  return completeLines(text)
-+    .filter(Boolean)
-+    .map((line): LoggedTurn => JSON.parse(line))
-+    .filter((entry) => entry.method === "turn");
-+}
-+
-+async function check(name: string, run: () => Promise<unknown>) {
-+  const detail = await run();
-+  report.checks.push({ name, passed: true, detail });
-+}
-+
-+await writeFile(fakeCodex, FAKE_CODEX, { mode: 0o755 });
-+
-+type TestScope = Exclude<
-+  ReturnType<NonNullable<AgentServiceOptions["finishScope"]>>,
-+  "legacy" | "auto"
-+>;
-+const automaticScopes = new Set<string>();
-+const scopes = new Map<string, TestScope>();
-+
-+function openService() {
-+  const database = new OpenBotDatabase(userData);
-+  const store = new AgentStore(userData, home, database);
-+  const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
-+  const service = new AgentService({
-+    store,
-+    mailbox,
-+    browser,
-+    preferredProvider: "codex",
-+    offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
-+    finishCheck: true,
-+    finishScope: (agentId) =>
-+      automaticScopes.has(agentId)
-+        ? "auto"
-+        : scopes.has(agentId)
-+          ? (scopes.get(agentId) ?? null)
-+          : "legacy",
-+    agentApiKeys: new AgentApiKeys(join(root, "agent-api-keys")),
-+  });
-+  const events: AgentEvent[] = [];
-+  service.on("event", (event) => events.push(event));
-+  return { database, store, mailbox, service, events };
-+}
-+
-+const current = openService();
-+
-+const ended = (status: string | undefined) =>
-+  status === "completed" ||
-+  status === "failed" ||
-+  status === "interrupted" ||
-+  status === "cancelled";
-+
-+async function createAgent(name: string) {
-+  const { service } = current;
-+  const agent = await runCauseEffect(
-+    service.createAgent({
-+      name,
-+      description: "Checks the automatic plan continuation.",
-+      avatarSeed: name.toLowerCase(),
-+      avatarHue: null,
-+      initialMessage: "Hello.",
-+    }),
-+  );
-+  await waitFor(`${name}'s first turn`, () =>
-+    service
-+      .listQueue(agent.id)
-+      .deliveries.every((delivery) => ended(delivery.status)),
-+  );
-+  return agent;
-+}
-+
-+async function send(
-+  agentId: string,
-+  text: string,
-+  taskId?: string,
-+): Promise<string> {
-+  const receipt = await runCauseEffect(
-+    current.service.sendMessage({
-+      agentId,
-+      text,
-+      attachmentDraftIds: [],
-+      ...(taskId ? { taskId } : {}),
-+    }),
-+  );
-+  const deliveryId = receipt.deliveries[0]?.id;
-+  assert.ok(deliveryId, "The message has a delivery.");
-+  return deliveryId;
-+}
-+
-+const turnEvent = (type: "turn-started" | "turn-completed", turnId: string) =>
-+  current.events.some(
-+    (event) => event.type === type && event.turnId === turnId,
-+  );
-+
-+function settled(deliveryId: string, timeoutMs?: number) {
-+  return waitFor(
-+    `delivery ${deliveryId} to end`,
-+    () => {
-+      const delivery = current.mailbox.getDelivery(deliveryId)?.delivery;
-+      if (!ended(delivery?.status)) return null;
-+      const turnId = delivery?.turnId;
-+      const turnOpen =
-+        turnId &&
-+        turnEvent("turn-started", turnId) &&
-+        !turnEvent("turn-completed", turnId);
-+      return turnOpen ? null : delivery?.status;
-+    },
-+    timeoutMs,
-+  );
-+}
-+
-+const turnsSince = (mark: number) => loggedTurns().slice(mark);
-+
-+try {
-+  await runCauseEffect(current.service.initialize());
-+
-+  const mode = "enhanced";
-+
-+  const { service, mailbox } = current;
-+  const lead = await createAgent("Echo");
-+  for (const kind of ["welcome", "approval", "notice", "unquoted"]) {
-+    await check(kind, async () => {
-+      const setup = kind !== "normal" && kind !== "approval";
-+      const early = kind === "arrival-before-question";
-+      const gate = join(root, "hold-card");
-+      if (early) writeFileSync(gate, "hold");
-+      const before = loggedTurns().length;
-+      const target = setup
-+        ? await runCauseEffect(
-+            service.createAgent(
-+              {
-+                name: kind,
-+                description: "Checks the project.",
-+                avatarSeed: kind,
-+                avatarHue: null,
-+                initialMessage: agentWelcomeMessage({ language: "English" }),
-+              },
-+              undefined,
-+              undefined,
-+              undefined,
-+              true,
-+            ),
-+          )
-+        : await createAgent(kind);
-+      if (!setup)
-+        await send(
-+          target.id,
-+          kind === "normal"
-+            ? "REAL-QUESTION-TEST"
-+            : plan({ steps: [], approvalCommand: "unzip -t archive.zip" }),
-+        );
-+      const second =
-+        kind === "two"
-+          ? await runCauseEffect(
-+              service.createAgent(
-+                {
-+                  name: "second",
-+                  description: "Checks the project.",
-+                  avatarSeed: "second",
-+                  avatarHue: null,
-+                  initialMessage: agentWelcomeMessage({ language: "English" }),
-+                },
-+                undefined,
-+                undefined,
-+                undefined,
-+                true,
-+              ),
-+            )
-+          : undefined;
-+      if (second)
-+        await waitFor(
-+          "second welcome",
-+          () => service.pendingPrompts().find((p) => p.agentId === second.id),
-+          4000,
-+        );
-+      const prompt = () =>
-+        service.pendingPrompts().find((p) => p.agentId === target.id);
-+      const approval = () =>
-+        current.events.find(
-+          (e) => e.type === "approval" && e.approval.agentId === target.id,
-+        );
-+      if (early)
-+        await waitFor(
-+          "welcome before prompt",
-+          () =>
-+            turnsSince(before).some((t) =>
-+              t.text.includes("OpenBot sent this setup message"),
-+            ),
-+          4000,
-+        );
-+      else
-+        await waitFor(
-+          `initial ${kind}`,
-+          () => (kind === "approval" ? !!approval() : !!prompt()),
-+          4000,
-+        );
-+      const task = `WORK-${kind}`;
-+      const mark = loggedTurns().length;
-+      const request =
-+        "Sample Store 출시 작업을 이어서 진행해줘. 기존 승인 대기를 유지하고 배포하지 마.";
-+      const call = {
-+        tool: "send_message",
-+        arguments: {
-+          recipientAgentIds: [target.id],
-+          text: task,
-+          expectsReply: kind !== "notice",
-+        },
-+      };
-+      process.env.TOMEMYBOTS_PROJECT = JSON.stringify({
-+        otherProjects: ["Sample Catalog", "ToMeMyBots"],
-+        lead: lead.id,
-+        members: [target.id],
-+        name: "Sample Store",
-+        path: "/local/fixture",
-+      });
-+      if (kind === "unquoted") delete process.env.TOMEMYBOTS_PROJECT;
-+      writeFileSync(
-+        fakeLog + ".next",
-+        JSON.stringify({
-+          steps: [],
-+          answer: "Delegated.",
-+          calls: [call, call],
-+        }),
-+      );
-+      const sent = await send(lead.id, request);
-+      assert.equal(await settled(sent), "completed");
-+      const delivery = await waitFor(
-+        `queued ${kind}`,
-+        () =>
-+          service
-+            .listQueue(target.id)
-+            .deliveries.find((d) => d.text.includes(task)),
-+        3000,
-+      );
-+      const status = () => mailbox.getDelivery(delivery.id)?.delivery.status;
-+      if (early) {
-+        assert.equal(!!prompt(), false);
-+        await rm(gate);
-+      }
-+      const other = second
-+        ? await waitFor(
-+            "second delivery",
-+            () =>
-+              service
-+                .listQueue(second.id)
-+                .deliveries.find((d) => d.text.includes(task)),
-+            3000,
-+          )
-+        : undefined;
-+      const resume = setup && kind !== "notice";
-+      if (resume) assert.equal(await settled(delivery.id, 5000), "completed");
-+      if (other && resume)
-+        assert.equal(await settled(other.id, 5000), "completed");
-+      await new Promise((done) => setTimeout(done, 500));
-+      if (other)
-+        assert.equal(
-+          mailbox.getDelivery(other.id)?.delivery.status,
-+          resume ? "completed" : "queued",
-+        );
-+      const runs = turnsSince(mark).filter(
-+        (t) =>
-+          t.text.includes(task) &&
-+          t.text.includes("--- collaborator message ---"),
-+      ).length;
-+      const all = service
-+        .listQueue(target.id)
-+        .deliveries.filter((d) => d.text.includes(task) || false);
-+      const scoped = delivery.text.includes(request);
-+      const count = all.length;
-+      const expected = kind !== "notice" && kind !== "unquoted";
-+      const inputs = turnsSince(mark)
-+        .filter(
-+          (t) =>
-+            t.text.includes(task) &&
-+            t.text.includes("--- collaborator message ---"),
-+        )
-+        .map((t) => t.text);
-+      const separated = inputs.every(
-+        (t) =>
-+          t.includes("Original user scope excerpt") &&
-+          t.indexOf(request) < t.indexOf("--- collaborator message ---") &&
-+          t.split(request).length === 2,
-+      );
-+      if (resume) assert.equal(separated, expected);
-+      const detail = {
-+        variant: "enhanced",
-+        count,
-+        scoped,
-+        separated: resume ? separated : null,
-+        mode,
-+        kind,
-+        status: status(),
-+        runs,
-+        questionPending: !!prompt(),
-+      };
-+      process.stdout.write(`OBSERVED ${JSON.stringify(detail)}\n`);
-+      assert.equal(status(), resume ? "completed" : "queued");
-+      assert.equal(count, kind === "notice" ? 2 : 1);
-+      assert.equal(scoped, expected);
-+      assert.equal(runs, resume ? 1 : 0);
-+      if (kind === "unquoted") {
-+        assert.equal(delivery.text, task);
-+        assert.ok(
-+          inputs.every(
-+            (t) =>
-+              !t.includes(request) &&
-+              !t.includes("Original user scope excerpt"),
-+          ),
-+        );
-+      }
-+      if (kind !== "approval") assert.equal(!!prompt(), !resume);
-+      return detail;
-+    });
-+  }
-+  await check("unquoted handoff identity and failure recovery", async () => {
-+    delete process.env.TOMEMYBOTS_PROJECT;
-+    const target = await createAgent("Reviewer");
-+    const other = await createAgent("Editor");
-+    let sequence = 0;
-+    const direct = async () => {
-+      const receipt = await runCauseEffect(
-+        mailbox.enqueue({
-+          sender: { kind: "user" },
-+          recipientAgentIds: [lead.id],
-+          text: "Review Sample Store locally.",
-+        }),
-+      );
-+      const id = receipt.deliveries[0]!.id;
-+      const turn = `synthetic-${++sequence}`;
-+      await runCauseEffect(mailbox.markStarting(id));
-+      await runCauseEffect(mailbox.markRunning(id, turn));
-+      return { turn, id };
 +    };
-+    const delegate = (turn: string, recipient = target, text = "Review A") =>
-+      runCauseEffect(
-+        mailbox.enqueueDelegation(
-+          {
-+            sender: { kind: "agent", agentId: lead.id },
-+            recipientAgentIds: [recipient.id],
-+            text,
-+            idempotencyKey: `delegate:${turn}:${++sequence}`,
-+          },
-+          turn,
-+          [recipient.name],
-+        ),
-+      );
-+    const { turn, id } = await direct();
-+    const pair = await Promise.all([delegate(turn), delegate(turn)]);
-+    assert.equal(pair.filter((result) => result.reused).length, 1);
-+    assert.equal(pair[0]!.receipt.messageId, pair[1]!.receipt.messageId);
-+    const first = pair[0]!.receipt.deliveries[0]!.id;
-+    assert.equal((await delegate(turn, other)).reused, false);
-+    assert.equal((await delegate(turn, target, "Review B")).reused, false);
-+    await runCauseEffect(mailbox.markStarting(first));
-+    await runCauseEffect(
-+      mailbox.markTerminal(first, "failed", "Expected test failure"),
++    await request(t.lead, `Open turn. ${forced("open")}`, [
++      ask(t.a, plan({ steps: [], answer: answers("Result-open-a") })),
++      ask(t.b, plan({ steps: [], holdUntil: gate("open-go"), calls: [back], answer: "I am finished." })),
++    ]);
++    await reply(t.lead, "Result-open-a");
++    // B's call runs as its turn starts, and the gate then holds that turn open while the lead reads.
++    await reply(t.lead, "Result-open-b");
++    assert.ok(current.service.listQueue(t.b).deliveries.some((item) => item.status === "running"));
++    assert.equal(t.checks(), 2);
++    await open("open-go");
++    await quiet(t.lead, t.a, t.b);
++    assert.equal(t.checks(), 2);
++  });
++
++  await check("ToMeMyBots: a request made while a reply is read is waited for too", async () => {
++    const t = await team("Nest", 3);
++    await request(t.lead, `Nested. ${forced("nest")}`, [
++      ask(t.a, held("nest-a", { calls: [ask(t.c, held("nest-c"))] })),
++      ask(t.b, held("nest-b")),
++    ]);
++    for (const name of ["nest-a", "nest-b"]) {
++      await open(name);
++      await reply(t.lead, `Result-${name}`);
++      assert.equal(t.checks(), 0);
++    }
++    await open("nest-c");
++    await reply(t.lead, "Result-nest-c");
++    assert.equal(t.checks(), 2);
++  });
++
++  await check("ToMeMyBots: a teammate that fails after the other reply leads to the check", async () => {
++    const t = await team("Fail", 2);
++    const failure = { steps: [], cutOff: "Bad request.", dropsBeforeOutput: true };
++    await request(t.lead, `Failure. ${forced("fail")}`, [
++      ask(t.a, plan({ steps: [], answer: answers("Result-fail-a") })),
++      ask(t.b, plan({ ...failure, holdUntil: gate("fail-b") }, failure)),
++    ]);
++    await reply(t.lead, "Result-fail-a");
++    assert.equal(t.checks(), 0);
++    await open("fail-b");
++    await reply(t.lead, "Status: blocked");
++    await quiet(t.lead);
++    assert.equal(t.checks(), 2);
++  });
++
++  await check("ToMeMyBots: a channel hand-off does not delay the check of a teammate reply", async () => {
++    const t = await team("Mixed", 2);
++    const channel = await channelFor(t.b, "Mixed room");
++    await request(t.lead, `Mixed. ${forced("mixed")}`, [
++      ask(t.a, plan({ steps: [], answer: answers("Result-mixed-a") })),
++      handOff(channel, t.b, held("mixed-b")),
++    ]);
++    await reply(t.lead, "Result-mixed-a");
++    assert.equal(t.checks(), 2);
++    await open("mixed-b");
++    await reply(t.lead, "Result-mixed-b");
++    await quiet(t.lead);
++  });
++
++  await check("ToMeMyBots: channel hand-off results start no finish check", async () => {
++    const t = await team("Room", 2);
++    const calls = [];
++    for (const [name, agentId] of [
++      ["room-a", t.a],
++      ["room-b", t.b],
++    ] as const)
++      calls.push(handOff(await channelFor(agentId, name), agentId, held(name)));
++    await request(t.lead, `Two rooms. ${forced("room")}`, calls);
++    for (const name of ["room-a", "room-b"]) {
++      await open(name);
++      await reply(t.lead, `Result-${name}`);
++    }
++    await quiet(t.lead);
++    assert.equal(t.checks(), 0);
++  });
++
++  // The provider's reset time has a 30 second grace, so this case takes about 30 seconds.
++  await check("ToMeMyBots: a request resumed after a usage limit still waits for the other teammate", async () => {
++    const t = await team("Limit", 2);
++    const sent = await send(
++      t.lead,
++      `Limited. ${forced("limit")} ${plan(
++        { steps: [], calls: [ask(t.a, held("limit-a")), ask(t.b, held("limit-b"))], usageLimit: true },
++        { steps: [], answer: "I asked." },
++      )}`,
 +    );
-+    const retry = await delegate(turn);
-+    assert.equal(retry.reused, false);
-+    assert.notEqual(retry.receipt.messageId, pair[0]!.receipt.messageId);
-+    assert.equal((await delegate(turn)).reused, true);
-+    for (const quoted of [false, true]) {
-+      if (quoted)
-+        process.env.TOMEMYBOTS_PROJECT = JSON.stringify({
-+          lead: lead.id,
-+          members: [target.id],
-+          name: "Sample Store",
-+          path: "/local/fixture",
-+          otherProjects: ["Sample Catalog"],
-+        });
-+      for (const state of [
-+        "completed",
-+        "interrupted",
-+        "cancelled",
-+        "replied",
-+      ] as const) {
-+        const text = `Repeat ${state} ${quoted}`;
-+        const original = await delegate(turn, target, text);
-+        const item = original.receipt.deliveries[0]!.id;
-+        assert.equal(!!mailbox.getDelivery(item)?.teamScope, quoted);
-+        assert.equal((await delegate(turn, target, text)).reused, true);
-+        if (state === "cancelled") {
-+          await runCauseEffect(mailbox.cancel(target.id, item));
-+        } else {
-+          await runCauseEffect(mailbox.markStarting(item));
-+          assert.equal((await delegate(turn, target, text)).reused, true);
-+          await runCauseEffect(
-+            mailbox.markRunning(item, `review-${++sequence}`),
-+          );
-+          assert.equal((await delegate(turn, target, text)).reused, true);
-+          if (state === "replied") {
-+            await runCauseEffect(
-+              mailbox.enqueue({
-+                sender: { kind: "agent", agentId: target.id },
-+                recipientAgentIds: [lead.id],
-+                text: "검증을 마쳤습니다.",
-+                replyToMessageId: original.receipt.messageId,
-+                expectsReply: false,
-+              }),
-+            );
-+          } else await runCauseEffect(mailbox.markTerminal(item, state));
-+        }
-+        const retest = await delegate(turn, target, text);
-+        assert.equal(retest.reused, false, state);
-+        assert.notEqual(retest.receipt.messageId, original.receipt.messageId);
-+        assert.equal((await delegate(turn, target, text)).reused, true);
-+      }
-+    }
-+    delete process.env.TOMEMYBOTS_PROJECT;
-+    await runCauseEffect(mailbox.markTerminal(id, "completed"));
-+    const next = await direct();
-+    assert.equal((await delegate(next.turn)).reused, false);
-+    await runCauseEffect(mailbox.markTerminal(next.id, "completed"));
-+    return { concurrent: true, distinct: true, retry: true, retestCases: 8 };
++    await waitFor(
++      "the resumed turn",
++      () => t.turns() > 1 && ended(current.mailbox.getDelivery(sent)?.delivery.status),
++      60_000,
++    );
++    await quiet(t.lead);
++    await open("limit-a");
++    await reply(t.lead, "Result-limit-a");
++    assert.equal(t.checks(), 0);
++    await open("limit-b");
++    await reply(t.lead, "Result-limit-b");
++    await quiet(t.lead);
++    assert.equal(t.checks(), 2);
 +  });
-+  report.passed = true;
-+} catch (error) {
-+  report.error =
-+    error instanceof Error ? (error.stack ?? error.message) : String(error);
-+  process.exitCode = 1;
-+} finally {
-+  await runCauseEffect(current.service.stop()).catch(() => {});
-+  report.checkedAt = new Date().toISOString();
-+  current.database.close();
-+  mkdirSync(OUT, { recursive: true });
-+  writeFileSync(
-+    join(OUT, "report.json"),
-+    `${JSON.stringify(report, null, 2)}\n`,
-+  );
-+  await rm(root, { recursive: true, force: true });
-+  for (const entry of report.checks)
-+    process.stdout.write(`PASS ${entry.name}\n`);
-+  process.stdout.write(
-+    `${report.passed ? "PASS" : "FAIL"} ${join(OUT, "report.json")}\n`,
-+  );
-+  if (report.error) process.stdout.write(`${report.error}\n`);
-+}
-diff --git a/scripts/tomemybots-guard.ts b/scripts/tomemybots-guard.ts
-new file mode 100644
-index 0000000..9a059b3
---- /dev/null
-+++ b/scripts/tomemybots-guard.ts
-@@ -0,0 +1,38 @@
-+import { strict as assert } from "node:assert";
-+import { projectScope } from "../src/backend/agent/project-handoff-scope";
-+const t = "Sample Store 출시 작업 이어서 진행해줘.";
-+process.env.TOMEMYBOTS_PROJECT = JSON.stringify({
-+  lead: "lead",
-+  otherProjects: ["Sample Catalog"],
-+  members: ["member"],
-+  path: "/local/demo/repo",
-+  name: "Sample Store",
-+});
-+const test = (text: string) => projectScope(text, "lead", "member");
-+for (const text of [
-+  t,
-+  t + " 서버는 보류하고 읽기만 해.",
-+  "Please continue Sample Store with local tests only.",
-+  "/local/demo/repo 에서 검증해 줘.",
-+])
-+  assert.equal(test(text)?.quote, text);
-+for (const text of [
-+  "Sample Store",
-+  "Sample StoreX 진행해줘.",
-+  "다른 프로젝트 진행해 줘.",
-+  t + " 비밀번호",
-+  t + " 공유하지 마",
-+  t + " https://example.com",
-+  t + "\n" + "a".repeat(1400),
-+  t + " /local/demo/other",
-+  t + " a@example.com",
-+  t + " api_key=example",
-+  t + " TEAM-SCOPE",
-+  t + " 위임하지 마",
-+])
-+  assert.equal(test(text), undefined);
-+assert.equal(projectScope(t, "other", "member"), undefined);
-+assert.equal(projectScope(t, "lead", "other"), undefined);
-+delete process.env.TOMEMYBOTS_PROJECT;
-+assert.equal(test(t), undefined);
-+console.log("19 scope checks passed");
-diff --git a/scripts/tomemybots-negative.ts b/scripts/tomemybots-negative.ts
-new file mode 100644
-index 0000000..db49010
---- /dev/null
-+++ b/scripts/tomemybots-negative.ts
-@@ -0,0 +1,595 @@
-+import assert from "node:assert/strict";
-+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-+import { mkdtemp, rm, writeFile } from "node:fs/promises";
-+import { tmpdir } from "node:os";
-+import { join, resolve } from "node:path";
-+import { agentWelcomeMessage } from "@openbot/contracts/agent-welcome";
-+import { AGENT_PROVIDERS, type AgentEvent } from "@openbot/contracts/ipc";
-+import { Effect } from "effect";
-+import { THREAD_TITLE_MARKER } from "../src/backend/agent/thread-title";
-+import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
-+import type { AgentServiceOptions } from "../src/backend/agent-service";
-+import { completeLines } from "./complete-lines";
 +
-+const OUT = resolve(
-+  import.meta.dirname,
-+  "../.openbot-build/tomemybots-negative-blocked-scope-e2e",
-+);
-+const root = await mkdtemp(join(tmpdir(), "openbot-plan-continuation-"));
-+const userData = join(root, "user-data");
-+const home = join(root, "home");
-+const fakeCodex = join(root, "codex");
-+const fakeLog = join(root, "codex.jsonl");
-+const NOTE_MARKER = "OpenBot note, not a message from the user";
-+const CHECK_MARKER = "OpenBot finish check";
-+process.env.HOME = home;
-+process.env.CODEX_HOME = join(home, ".codex");
-+process.env.OPENBOT_CODEX_PATH = fakeCodex;
-+mkdirSync(home, { recursive: true });
-+
-+const { AgentApiKeys } = await import("../src/backend/agent-api-keys");
-+const { AgentService } = await import("../src/backend/agent-service");
-+const { AgentStore } = await import("../src/backend/agent-store");
-+const { runCauseEffect } = await import("../src/backend/effect-boundary");
-+const { MailboxStore } = await import("../src/backend/mailbox-store");
-+const { OpenBotDatabase } = await import("../src/backend/openbot-database");
-+
-+type StepStatus = "pending" | "inProgress" | "completed";
-+
-+interface FakeTurn {
-+  steps: [string, StepStatus][];
-+  planUpdate?: "cleared" | "untracked";
-+  answer?: string;
-+  noAnswer?: boolean;
-+  cutOff?: string;
-+  dropsBeforeOutput?: boolean;
-+  delayMs?: number;
-+  holdUntil?: string;
-+  background?: string;
-+  subagent?: string;
-+  later?: string;
-+  approvalCommand?: string;
-+  commands?: string[];
-+  screenshots?: string[];
-+  calls?: {
-+    tool: string;
-+    arguments: Record<string, string | string[] | boolean>;
-+  }[];
-+}
-+
-+const plan = (...turns: FakeTurn[]) =>
-+  `<<PLAN${JSON.stringify(turns).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e")}PLAN>>`;
-+
-+const question = {
-+  tool: "ask_user",
-+  arguments: {
-+    questions: [
-+      {
-+        id: "first",
-+        header: "First task",
-+        question: "I can check the project. What should I do first?",
-+        options: ["Review", "Test", "Check"].map((label) => ({
-+          label,
-+          description: `${label} the project.`,
-+        })),
-+      },
-+    ],
-+  },
-+};
-+const FAKE_CODEX = `#!/usr/bin/env node
-+const fs = require("node:fs");
-+if (process.argv.includes("--version")) {
-+  process.stdout.write("codex-cli 0.160.1\\n");
-+  process.exit(0);
-+}
-+const LOG = ${JSON.stringify(fakeLog)};
-+const NOTE = ${JSON.stringify(NOTE_MARKER)};
-+const CHECK = ${JSON.stringify(CHECK_MARKER)};
-+const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", file: "/fake/.codex/config.toml", profile: null }, version: "1", config: { mcp_servers: {} } }] };
-+let buffer = "";
-+let threads = 0;
-+let turns = 0;
-+const waiting = new Map();
-+const timers = new Map();
-+const scripts = new Map();
-+process.stdout.on("error", (error) => {
-+  if (error.code === "EPIPE") process.exit(0);
-+  throw error;
-+});
-+const log = (entry) => fs.appendFileSync(LOG, JSON.stringify(entry) + "\\n");
-+const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
-+const finish = (turn) => {
-+  timers.delete(turn.turnId);
-+  const item = { type: "agentMessage", id: "message-" + turn.turnId, text: turn.script.answer || "Done.", phase: "final_answer" };
-+  if (!turn.script.noAnswer) write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item } });
-+  write({ method: "turn/completed", params: { threadId: turn.threadId, turn: { id: turn.turnId, status: "completed" } } });
-+};
-+const callNext = (turn) => {
-+  const call = turn.calls.shift();
-+  if (!call) {
-+    const end = () => timers.set(turn.turnId, setTimeout(() => finish(turn), turn.script.delayMs || 5));
-+    const hold = turn.script.holdUntil;
-+    const wait = () => (fs.existsSync(hold) ? end() : timers.set(turn.turnId, setTimeout(wait, 25)));
-+    return hold ? wait() : end();
-+  }
-+  const id = "tool-" + turn.turnId + "-" + turn.calls.length;
-+  waiting.set(id, turn);
-+  write({ id, method: "item/tool/call", params: { threadId: turn.threadId, turnId: turn.turnId, callId: "call-" + id, namespace: "openbot", tool: call.tool, arguments: call.arguments } });
-+};
-+const answer = (message) => {
-+  const params = message.params || {};
-+  switch (message.method) {
-+    case "initialize": return write({ id: message.id, result: {} });
-+    case "account/read": return write({ id: message.id, result: { account: { type: "chatgpt", email: "codex@example.com" } } });
-+    case "account/rateLimits/read": return write({ id: message.id, result: { rateLimits: { limitId: "codex", primary: null, secondary: null }, rateLimitsByLimitId: null } });
-+    case "model/list": return write({ id: message.id, result: { data: [{ model: "gpt-6-luna", displayName: "GPT-6 Luna" }] } });
-+    case "plugin/list": return write({ id: message.id, result: { marketplaces: [] } });
-+    case "config/read": return write({ id: message.id, result: config });
-+    case "config/batchWrite": return write({ id: message.id, result: {} });
-+    case "thread/start": return write({ id: message.id, result: { thread: { id: "thread-" + (++threads), turns: [] } } });
-+    case "thread/resume": return write({ id: message.id, result: { thread: { id: params.threadId, turns: [] } } });
-+    case "thread/unsubscribe": return write({ id: message.id, result: { status: "Unsubscribed" } });
-+    case "thread/turns/list":
-+    case "thread/items/list": return write({ id: message.id, result: { data: [], nextCursor: null } });
-+    case "thread/read": return write({ id: message.id, result: { thread: { id: params.threadId, turns: [] } } });
-+    case "turn/start": {
-+      const turnId = "turn-" + process.pid + "-" + (++turns);
-+      const text = (params.input || []).map((item) => item.text || "").join("\\n");
-+      write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
-+      write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
-+      if (text.includes(${JSON.stringify(THREAD_TITLE_MARKER)})) {
-+        return finish({ threadId: params.threadId, turnId, script: { steps: [], answer: '{"title":"Work"}' } });
-+      }
-+      if (text.includes(CHECK)) return finish({threadId: params.threadId, turnId, script:{answer: JSON.stringify({verdict:"done"})}});
-+      const note = text.includes(NOTE);
-+      if (!note) {
-+        const named = /<<PLAN([\\s\\S]*?)PLAN>>/.exec(text.split("--- current message ---").at(-1));
-+        scripts.set(params.threadId, named ? JSON.parse(named[1]) : []);
-+      }
-+      const requested = text.includes("Sample Store 출시 작업을 이어서 진행해줘.") && !text.includes("--- collaborator message ---");
-+      const script = requested ? JSON.parse(fs.readFileSync(LOG+".next","utf8")) : (scripts.get(params.threadId) || []).shift() || { steps: [] };
-+      log({ method: "turn", threadId: params.threadId, turnId, note, text });
-+      const turn = { threadId: params.threadId, turnId, script, calls: [...(script.calls || [])] };
-+      if (text.includes("OpenBot sent this setup message") || text.includes("REAL-QUESTION-TEST")) {
-+        turn.calls=[${JSON.stringify(question)}];
-+        const gate = ${JSON.stringify(join(root, "hold-card"))};
-+        if (fs.existsSync(gate)) {
-+          const retry = () => fs.existsSync(gate) ? setTimeout(retry,10) : callNext(turn);
-+          return retry();
-+        }
-+      }
-+      if (script.approvalCommand) {
-+        const id = "approval-" + turnId;
-+        waiting.set(id, turn);
-+        return write({ id, method: "item/commandExecution/requestApproval", params: { threadId: turn.threadId, turnId, itemId: "item-" + turnId, command: script.approvalCommand, cwd: "/tmp", reason: "Verify the archive" } });
-+      }
-+      return callNext(turn);
-+    }
-+    case "turn/interrupt": {
-+      clearTimeout(timers.get(params.turnId));
-+      timers.delete(params.turnId);
-+      write({ id: message.id, result: {} });
-+      return write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: params.turnId, status: "interrupted" } } });
-+    }
-+    default:
-+      return write({ id: message.id, error: { code: -32601, message: "Method not found: " + message.method } });
-+  }
-+};
-+process.stdin.setEncoding("utf8");
-+process.stdin.on("data", (chunk) => {
-+  buffer += chunk;
-+  let newline = buffer.indexOf("\\n");
-+  while (newline >= 0) {
-+    const line = buffer.slice(0, newline);
-+    buffer = buffer.slice(newline + 1);
-+    if (line) {
-+      const message = JSON.parse(line);
-+      if (message.method && message.id !== undefined) answer(message);
-+      else if (!message.method && waiting.has(message.id)) {
-+        const turn = waiting.get(message.id);
-+        waiting.delete(message.id);
-+        log({ method: "toolResult", result: message.result });
-+        callNext(turn);
-+      }
-+    }
-+    newline = buffer.indexOf("\\n");
-+  }
-+});
-+`;
-+
-+const report: {
-+  checks: { name: string; passed: boolean; detail?: unknown }[];
-+  notChecked: string[];
-+  passed: boolean;
-+  checkedAt?: string;
-+  error?: string;
-+} = {
-+  checks: [],
-+  notChecked: ["live model and desktop UI"],
-+  passed: false,
-+};
-+
-+const unused = () => Effect.die(new Error("Not used by this check."));
-+const browser: AgentBrowserHost = {
-+  listTabs: () => [],
-+  toolCanUseTab: () => false,
-+  beginTakeover: unused,
-+  endTakeover: () => {},
-+  resolveUploadTarget: unused,
-+  handleDynamicTool: unused,
-+  userControlTabFor: () => null,
-+  awaitUserControlRelease: unused,
-+  onChanged: () => () => {},
-+  onControlChanged: () => () => {},
-+  onDocumentChanged: () => () => {},
-+  clearControls: () => {},
-+  endControl: () => {},
-+  close: () => Effect.void,
-+  clearAgentSession: () => Effect.void,
-+  shareTab: () => undefined,
-+  unshareThread: () => undefined,
-+  agentTab: () => null,
-+};
-+
-+async function waitFor<T>(
-+  label: string,
-+  read: () => T | null | undefined | false,
-+  timeoutMs = 20_000,
-+): Promise<T> {
-+  const deadline = Date.now() + timeoutMs;
-+  for (;;) {
-+    const value = read();
-+    if (value) return value;
-+    if (Date.now() > deadline)
-+      throw new Error(`Timed out waiting for ${label}.`);
-+    await new Promise((done) => setTimeout(done, 25));
-+  }
-+}
-+
-+interface LoggedTurn {
-+  method: string;
-+  threadId: string;
-+  turnId: string;
-+  note: boolean;
-+  text: string;
-+}
-+
-+function loggedTurns(): LoggedTurn[] {
-+  let text = "";
-+  try {
-+    text = readFileSync(fakeLog, "utf8");
-+  } catch {
-+    return [];
-+  }
-+  return completeLines(text)
-+    .filter(Boolean)
-+    .map((line): LoggedTurn => JSON.parse(line))
-+    .filter((entry) => entry.method === "turn");
-+}
-+
-+async function check(name: string, run: () => Promise<unknown>) {
-+  const detail = await run();
-+  report.checks.push({ name, passed: true, detail });
-+}
-+
-+await writeFile(fakeCodex, FAKE_CODEX, { mode: 0o755 });
-+
-+type TestScope = Exclude<
-+  ReturnType<NonNullable<AgentServiceOptions["finishScope"]>>,
-+  "legacy" | "auto"
-+>;
-+const automaticScopes = new Set<string>();
-+const scopes = new Map<string, TestScope>();
-+
-+function openService() {
-+  const database = new OpenBotDatabase(userData);
-+  const store = new AgentStore(userData, home, database);
-+  const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
-+  const service = new AgentService({
-+    store,
-+    mailbox,
-+    browser,
-+    preferredProvider: "codex",
-+    offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
-+    finishCheck: true,
-+    finishScope: (agentId) =>
-+      automaticScopes.has(agentId)
-+        ? "auto"
-+        : scopes.has(agentId)
-+          ? (scopes.get(agentId) ?? null)
-+          : "legacy",
-+    agentApiKeys: new AgentApiKeys(join(root, "agent-api-keys")),
-+  });
-+  const events: AgentEvent[] = [];
-+  service.on("event", (event) => events.push(event));
-+  return { database, store, mailbox, service, events };
-+}
-+
-+const current = openService();
-+
-+const ended = (status: string | undefined) =>
-+  status === "completed" ||
-+  status === "failed" ||
-+  status === "interrupted" ||
-+  status === "cancelled";
-+
-+async function createAgent(name: string) {
-+  const { service } = current;
-+  const agent = await runCauseEffect(
-+    service.createAgent({
-+      name,
-+      description: "Checks the automatic plan continuation.",
-+      avatarSeed: name.toLowerCase(),
-+      avatarHue: null,
-+      initialMessage: "Hello.",
-+    }),
-+  );
-+  await waitFor(`${name}'s first turn`, () =>
-+    service
-+      .listQueue(agent.id)
-+      .deliveries.every((delivery) => ended(delivery.status)),
-+  );
-+  return agent;
-+}
-+
-+async function send(
-+  agentId: string,
-+  text: string,
-+  taskId?: string,
-+): Promise<string> {
-+  const receipt = await runCauseEffect(
-+    current.service.sendMessage({
-+      agentId,
-+      text,
-+      attachmentDraftIds: [],
-+      ...(taskId ? { taskId } : {}),
-+    }),
-+  );
-+  const deliveryId = receipt.deliveries[0]?.id;
-+  assert.ok(deliveryId, "The message has a delivery.");
-+  return deliveryId;
-+}
-+
-+const turnEvent = (type: "turn-started" | "turn-completed", turnId: string) =>
-+  current.events.some(
-+    (event) => event.type === type && event.turnId === turnId,
-+  );
-+
-+function settled(deliveryId: string, timeoutMs?: number) {
-+  return waitFor(
-+    `delivery ${deliveryId} to end`,
-+    () => {
-+      const delivery = current.mailbox.getDelivery(deliveryId)?.delivery;
-+      if (!ended(delivery?.status)) return null;
-+      const turnId = delivery?.turnId;
-+      const turnOpen =
-+        turnId &&
-+        turnEvent("turn-started", turnId) &&
-+        !turnEvent("turn-completed", turnId);
-+      return turnOpen ? null : delivery?.status;
-+    },
-+    timeoutMs,
-+  );
-+}
-+
-+const turnsSince = (mark: number) => loggedTurns().slice(mark);
-+
-+try {
-+  await runCauseEffect(current.service.initialize());
-+
-+  const mode = "enhanced";
-+
-+  const { service, mailbox } = current;
-+  const lead = await createAgent("Echo");
-+  for (const kind of ["welcome", "approval", "notice"]) {
-+    await check(kind, async () => {
-+      const setup = kind !== "normal" && kind !== "approval";
-+      const early = kind === "arrival-before-question";
-+      const gate = join(root, "hold-card");
-+      if (early) writeFileSync(gate, "hold");
-+      const before = loggedTurns().length;
-+      const target = setup
-+        ? await runCauseEffect(
-+            service.createAgent(
-+              {
-+                name: kind,
-+                description: "Checks the project.",
-+                avatarSeed: kind,
-+                avatarHue: null,
-+                initialMessage: agentWelcomeMessage({ language: "English" }),
-+              },
-+              undefined,
-+              undefined,
-+              undefined,
-+              true,
-+            ),
-+          )
-+        : await createAgent(kind);
-+      if (!setup)
-+        await send(
-+          target.id,
-+          kind === "normal"
-+            ? "REAL-QUESTION-TEST"
-+            : plan({ steps: [], approvalCommand: "unzip -t archive.zip" }),
-+        );
-+      const second =
-+        kind === "two"
-+          ? await runCauseEffect(
-+              service.createAgent(
-+                {
-+                  name: "second",
-+                  description: "Checks the project.",
-+                  avatarSeed: "second",
-+                  avatarHue: null,
-+                  initialMessage: agentWelcomeMessage({ language: "English" }),
-+                },
-+                undefined,
-+                undefined,
-+                undefined,
-+                true,
-+              ),
-+            )
-+          : undefined;
-+      if (second)
-+        await waitFor(
-+          "second welcome",
-+          () => service.pendingPrompts().find((p) => p.agentId === second.id),
-+          4000,
-+        );
-+      const prompt = () =>
-+        service.pendingPrompts().find((p) => p.agentId === target.id);
-+      const approval = () =>
-+        current.events.find(
-+          (e) => e.type === "approval" && e.approval.agentId === target.id,
-+        );
-+      if (early)
-+        await waitFor(
-+          "welcome before prompt",
-+          () =>
-+            turnsSince(before).some((t) =>
-+              t.text.includes("OpenBot sent this setup message"),
-+            ),
-+          4000,
-+        );
-+      else
-+        await waitFor(
-+          `initial ${kind}`,
-+          () => (kind === "approval" ? !!approval() : !!prompt()),
-+          4000,
-+        );
-+      const task = `WORK-${kind}`;
-+      const mark = loggedTurns().length;
-+      const request =
-+        "Sample Store 출시 작업을 이어서 진행해줘. 기존 승인 대기를 유지하고 배포하지 마. " +
-+        process.env.CLAUSE;
-+      const call = {
-+        tool: "send_message",
-+        arguments: {
-+          recipientAgentIds: [target.id],
-+          text: task,
-+          expectsReply: kind !== "notice",
-+        },
-+      };
-+      process.env.TOMEMYBOTS_PROJECT = JSON.stringify({
-+        otherProjects: ["Sample Catalog", "ToMeMyBots"],
-+        lead: lead.id,
-+        members: [target.id],
-+        name: "Sample Store",
-+        path: "/local/fixture",
-+      });
-+      writeFileSync(
-+        fakeLog + ".next",
-+        JSON.stringify({ steps: [], answer: "Delegated.", calls: [call] }),
-+      );
-+      const sent = await send(lead.id, request);
-+      assert.equal(await settled(sent), "completed");
-+      const delivery = await waitFor(
-+        `queued ${kind}`,
-+        () =>
-+          service
-+            .listQueue(target.id)
-+            .deliveries.find((d) => d.text.includes(task)),
-+        3000,
-+      );
-+      const status = () => mailbox.getDelivery(delivery.id)?.delivery.status;
-+      if (early) {
-+        assert.equal(!!prompt(), false);
-+        await rm(gate);
-+      }
-+      const other = second
-+        ? await waitFor(
-+            "second delivery",
-+            () =>
-+              service
-+                .listQueue(second.id)
-+                .deliveries.find((d) => d.text.includes(task)),
-+            3000,
-+          )
-+        : undefined;
-+      const resume = setup && kind !== "notice";
-+      if (resume) assert.equal(await settled(delivery.id, 5000), "completed");
-+      if (other && resume)
-+        assert.equal(await settled(other.id, 5000), "completed");
-+      await new Promise((done) => setTimeout(done, 500));
-+      if (other)
-+        assert.equal(
-+          mailbox.getDelivery(other.id)?.delivery.status,
-+          resume ? "completed" : "queued",
-+        );
-+      const runs = turnsSince(mark).filter(
-+        (t) =>
-+          t.text.includes(task) &&
-+          t.text.includes("--- collaborator message ---"),
-+      ).length;
-+      const all = service
-+        .listQueue(target.id)
-+        .deliveries.filter((d) => d.text.includes(task) || false);
-+      const scoped = delivery.text.includes(request);
-+      const count = all.length;
-+      const expected = false;
-+      const inputs = turnsSince(mark)
-+        .filter(
-+          (t) =>
-+            t.text.includes(task) &&
-+            t.text.includes("--- collaborator message ---"),
-+        )
-+        .map((t) => t.text);
-+      const separated = inputs.every(
-+        (t) =>
-+          t.includes("Original user scope excerpt") &&
-+          t.indexOf(request) < t.indexOf("--- collaborator message ---") &&
-+          t.split(request).length === 2,
-+      );
-+      if (resume) {
-+        assert.equal(separated, expected);
-+        assert.ok(
-+          inputs.every(
-+            (t) =>
-+              !t.includes(request) &&
-+              !t.includes("Original user scope excerpt") &&
-+              !t.includes(process.env.CLAUSE!),
-+          ),
-+        );
-+      }
-+      const detail = {
-+        variant: "enhanced",
-+        count,
-+        scoped,
-+        separated: resume ? separated : null,
-+        mode,
-+        kind,
-+        status: status(),
-+        runs,
-+        questionPending: !!prompt(),
-+      };
-+      process.stdout.write(`OBSERVED ${JSON.stringify(detail)}\n`);
-+      assert.equal(status(), resume ? "completed" : "queued");
-+      assert.equal(count, 1);
-+      assert.equal(scoped, expected);
-+      assert.equal(runs, resume ? 1 : 0);
-+      if (kind !== "approval") assert.equal(!!prompt(), !resume);
-+      return detail;
-+    });
-+  }
-+  report.passed = true;
-+} catch (error) {
-+  report.error =
-+    error instanceof Error ? (error.stack ?? error.message) : String(error);
-+  process.exitCode = 1;
-+} finally {
-+  await runCauseEffect(current.service.stop()).catch(() => {});
-+  report.checkedAt = new Date().toISOString();
-+  current.database.close();
-+  mkdirSync(OUT, { recursive: true });
-+  writeFileSync(
-+    join(OUT, "report.json"),
-+    `${JSON.stringify(report, null, 2)}\n`,
-+  );
-+  await rm(root, { recursive: true, force: true });
-+  for (const entry of report.checks)
-+    process.stdout.write(`PASS ${entry.name}\n`);
-+  process.stdout.write(
-+    `${report.passed ? "PASS" : "FAIL"} ${join(OUT, "report.json")}\n`,
-+  );
-+  if (report.error) process.stdout.write(`${report.error}\n`);
-+}
-diff --git a/scripts/tomemybots-welcome.ts b/scripts/tomemybots-welcome.ts
-new file mode 100644
-index 0000000..4ef9f1f
---- /dev/null
-+++ b/scripts/tomemybots-welcome.ts
-@@ -0,0 +1,558 @@
-+import assert from "node:assert/strict";
-+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-+import { mkdtemp, rm, writeFile } from "node:fs/promises";
-+import { tmpdir } from "node:os";
-+import { join, resolve } from "node:path";
-+import { agentWelcomeMessage } from "@openbot/contracts/agent-welcome";
-+import { AGENT_PROVIDERS, type AgentEvent } from "@openbot/contracts/ipc";
-+import { Effect } from "effect";
-+import { THREAD_TITLE_MARKER } from "../src/backend/agent/thread-title";
-+import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
-+import type { AgentServiceOptions } from "../src/backend/agent-service";
-+import { completeLines } from "./complete-lines";
-+
-+const OUT = resolve(
-+  import.meta.dirname,
-+  "../.openbot-build/tomemybots-welcome-welcome-delegation-e2e",
-+);
-+const root = await mkdtemp(join(tmpdir(), "openbot-plan-continuation-"));
-+const userData = join(root, "user-data");
-+const home = join(root, "home");
-+const fakeCodex = join(root, "codex");
-+const fakeLog = join(root, "codex.jsonl");
-+const NOTE_MARKER = "OpenBot note, not a message from the user";
-+const CHECK_MARKER = "OpenBot finish check";
-+process.env.HOME = home;
-+process.env.CODEX_HOME = join(home, ".codex");
-+process.env.OPENBOT_CODEX_PATH = fakeCodex;
-+mkdirSync(home, { recursive: true });
-+
-+const { AgentApiKeys } = await import("../src/backend/agent-api-keys");
-+const { AgentService } = await import("../src/backend/agent-service");
-+const { AgentStore } = await import("../src/backend/agent-store");
-+const { runCauseEffect } = await import("../src/backend/effect-boundary");
-+const { MailboxStore } = await import("../src/backend/mailbox-store");
-+const { OpenBotDatabase } = await import("../src/backend/openbot-database");
-+
-+type StepStatus = "pending" | "inProgress" | "completed";
-+
-+interface FakeTurn {
-+  steps: [string, StepStatus][];
-+  planUpdate?: "cleared" | "untracked";
-+  answer?: string;
-+  noAnswer?: boolean;
-+  cutOff?: string;
-+  dropsBeforeOutput?: boolean;
-+  delayMs?: number;
-+  holdUntil?: string;
-+  background?: string;
-+  subagent?: string;
-+  later?: string;
-+  approvalCommand?: string;
-+  commands?: string[];
-+  screenshots?: string[];
-+  calls?: {
-+    tool: string;
-+    arguments: Record<string, string | string[] | boolean>;
-+  }[];
-+}
-+
-+const plan = (...turns: FakeTurn[]) =>
-+  `<<PLAN${JSON.stringify(turns).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e")}PLAN>>`;
-+
-+const question = {
-+  tool: "ask_user",
-+  arguments: {
-+    questions: [
-+      {
-+        id: "first",
-+        header: "First task",
-+        question: "I can check the project. What should I do first?",
-+        options: ["Review", "Test", "Check"].map((label) => ({
-+          label,
-+          description: `${label} the project.`,
-+        })),
-+      },
-+    ],
-+  },
-+};
-+const FAKE_CODEX = `#!/usr/bin/env node
-+const fs = require("node:fs");
-+if (process.argv.includes("--version")) {
-+  process.stdout.write("codex-cli 0.160.1\\n");
-+  process.exit(0);
-+}
-+const LOG = ${JSON.stringify(fakeLog)};
-+const NOTE = ${JSON.stringify(NOTE_MARKER)};
-+const CHECK = ${JSON.stringify(CHECK_MARKER)};
-+const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", file: "/fake/.codex/config.toml", profile: null }, version: "1", config: { mcp_servers: {} } }] };
-+let buffer = "";
-+let threads = 0;
-+let turns = 0;
-+const waiting = new Map();
-+const timers = new Map();
-+const scripts = new Map();
-+process.stdout.on("error", (error) => {
-+  if (error.code === "EPIPE") process.exit(0);
-+  throw error;
-+});
-+const log = (entry) => fs.appendFileSync(LOG, JSON.stringify(entry) + "\\n");
-+const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
-+const finish = (turn) => {
-+  timers.delete(turn.turnId);
-+  const item = { type: "agentMessage", id: "message-" + turn.turnId, text: turn.script.answer || "Done.", phase: "final_answer" };
-+  if (!turn.script.noAnswer) write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item } });
-+  write({ method: "turn/completed", params: { threadId: turn.threadId, turn: { id: turn.turnId, status: "completed" } } });
-+};
-+const callNext = (turn) => {
-+  const call = turn.calls.shift();
-+  if (!call) {
-+    const end = () => timers.set(turn.turnId, setTimeout(() => finish(turn), turn.script.delayMs || 5));
-+    const hold = turn.script.holdUntil;
-+    const wait = () => (fs.existsSync(hold) ? end() : timers.set(turn.turnId, setTimeout(wait, 25)));
-+    return hold ? wait() : end();
-+  }
-+  const id = "tool-" + turn.turnId + "-" + turn.calls.length;
-+  waiting.set(id, turn);
-+  write({ id, method: "item/tool/call", params: { threadId: turn.threadId, turnId: turn.turnId, callId: "call-" + id, namespace: "openbot", tool: call.tool, arguments: call.arguments } });
-+};
-+const answer = (message) => {
-+  const params = message.params || {};
-+  switch (message.method) {
-+    case "initialize": return write({ id: message.id, result: {} });
-+    case "account/read": return write({ id: message.id, result: { account: { type: "chatgpt", email: "codex@example.com" } } });
-+    case "account/rateLimits/read": return write({ id: message.id, result: { rateLimits: { limitId: "codex", primary: null, secondary: null }, rateLimitsByLimitId: null } });
-+    case "model/list": return write({ id: message.id, result: { data: [{ model: "gpt-6-luna", displayName: "GPT-6 Luna" }] } });
-+    case "plugin/list": return write({ id: message.id, result: { marketplaces: [] } });
-+    case "config/read": return write({ id: message.id, result: config });
-+    case "config/batchWrite": return write({ id: message.id, result: {} });
-+    case "thread/start": return write({ id: message.id, result: { thread: { id: "thread-" + (++threads), turns: [] } } });
-+    case "thread/resume": return write({ id: message.id, result: { thread: { id: params.threadId, turns: [] } } });
-+    case "thread/unsubscribe": return write({ id: message.id, result: { status: "Unsubscribed" } });
-+    case "thread/turns/list":
-+    case "thread/items/list": return write({ id: message.id, result: { data: [], nextCursor: null } });
-+    case "thread/read": return write({ id: message.id, result: { thread: { id: params.threadId, turns: [] } } });
-+    case "turn/start": {
-+      const turnId = "turn-" + process.pid + "-" + (++turns);
-+      const text = (params.input || []).map((item) => item.text || "").join("\\n");
-+      write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
-+      write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
-+      if (text.includes(${JSON.stringify(THREAD_TITLE_MARKER)})) {
-+        return finish({ threadId: params.threadId, turnId, script: { steps: [], answer: '{"title":"Work"}' } });
-+      }
-+      if (text.includes(CHECK)) return finish({threadId: params.threadId, turnId, script:{answer: JSON.stringify({verdict:"done"})}});
-+      const note = text.includes(NOTE);
-+      if (!note) {
-+        const named = /<<PLAN([\\s\\S]*?)PLAN>>/.exec(text.split("--- current message ---").at(-1));
-+        scripts.set(params.threadId, named ? JSON.parse(named[1]) : []);
-+      }
-+      const script = (scripts.get(params.threadId) || []).shift() || { steps: [] };
-+      log({ method: "turn", threadId: params.threadId, turnId, note, text });
-+      const turn = { threadId: params.threadId, turnId, script, calls: [...(script.calls || [])] };
-+      if (text.includes("OpenBot sent this setup message") || text.includes("REAL-QUESTION-TEST")) {
-+        turn.calls=[${JSON.stringify(question)}];
-+        const gate = ${JSON.stringify(join(root, "hold-card"))};
-+        if (fs.existsSync(gate)) {
-+          const retry = () => fs.existsSync(gate) ? setTimeout(retry,10) : callNext(turn);
-+          return retry();
-+        }
-+      }
-+      if (script.approvalCommand) {
-+        const id = "approval-" + turnId;
-+        waiting.set(id, turn);
-+        return write({ id, method: "item/commandExecution/requestApproval", params: { threadId: turn.threadId, turnId, itemId: "item-" + turnId, command: script.approvalCommand, cwd: "/tmp", reason: "Verify the archive" } });
-+      }
-+      return callNext(turn);
-+    }
-+    case "turn/interrupt": {
-+      clearTimeout(timers.get(params.turnId));
-+      timers.delete(params.turnId);
-+      write({ id: message.id, result: {} });
-+      return write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: params.turnId, status: "interrupted" } } });
-+    }
-+    default:
-+      return write({ id: message.id, error: { code: -32601, message: "Method not found: " + message.method } });
-+  }
-+};
-+process.stdin.setEncoding("utf8");
-+process.stdin.on("data", (chunk) => {
-+  buffer += chunk;
-+  let newline = buffer.indexOf("\\n");
-+  while (newline >= 0) {
-+    const line = buffer.slice(0, newline);
-+    buffer = buffer.slice(newline + 1);
-+    if (line) {
-+      const message = JSON.parse(line);
-+      if (message.method && message.id !== undefined) answer(message);
-+      else if (!message.method && waiting.has(message.id)) {
-+        const turn = waiting.get(message.id);
-+        waiting.delete(message.id);
-+        log({ method: "toolResult", result: message.result });
-+        callNext(turn);
-+      }
-+    }
-+    newline = buffer.indexOf("\\n");
-+  }
-+});
-+`;
-+
-+const report: {
-+  checks: { name: string; passed: boolean; detail?: unknown }[];
-+  notChecked: string[];
-+  passed: boolean;
-+  checkedAt?: string;
-+  error?: string;
-+} = {
-+  checks: [],
-+  notChecked: ["live model and desktop UI"],
-+  passed: false,
-+};
-+
-+const unused = () => Effect.die(new Error("Not used by this check."));
-+const browser: AgentBrowserHost = {
-+  listTabs: () => [],
-+  toolCanUseTab: () => false,
-+  beginTakeover: unused,
-+  endTakeover: () => {},
-+  resolveUploadTarget: unused,
-+  handleDynamicTool: unused,
-+  userControlTabFor: () => null,
-+  awaitUserControlRelease: unused,
-+  onChanged: () => () => {},
-+  onControlChanged: () => () => {},
-+  onDocumentChanged: () => () => {},
-+  clearControls: () => {},
-+  endControl: () => {},
-+  close: () => Effect.void,
-+  clearAgentSession: () => Effect.void,
-+  shareTab: () => undefined,
-+  unshareThread: () => undefined,
-+  agentTab: () => null,
-+};
-+
-+async function waitFor<T>(
-+  label: string,
-+  read: () => T | null | undefined | false,
-+  timeoutMs = 20_000,
-+): Promise<T> {
-+  const deadline = Date.now() + timeoutMs;
-+  for (;;) {
-+    const value = read();
-+    if (value) return value;
-+    if (Date.now() > deadline)
-+      throw new Error(`Timed out waiting for ${label}.`);
-+    await new Promise((done) => setTimeout(done, 25));
-+  }
-+}
-+
-+interface LoggedTurn {
-+  method: string;
-+  threadId: string;
-+  turnId: string;
-+  note: boolean;
-+  text: string;
-+}
-+
-+function loggedTurns(): LoggedTurn[] {
-+  let text = "";
-+  try {
-+    text = readFileSync(fakeLog, "utf8");
-+  } catch {
-+    return [];
-+  }
-+  return completeLines(text)
-+    .filter(Boolean)
-+    .map((line): LoggedTurn => JSON.parse(line))
-+    .filter((entry) => entry.method === "turn");
-+}
-+
-+async function check(name: string, run: () => Promise<unknown>) {
-+  const detail = await run();
-+  report.checks.push({ name, passed: true, detail });
-+}
-+
-+await writeFile(fakeCodex, FAKE_CODEX, { mode: 0o755 });
-+
-+type TestScope = Exclude<
-+  ReturnType<NonNullable<AgentServiceOptions["finishScope"]>>,
-+  "legacy" | "auto"
-+>;
-+const automaticScopes = new Set<string>();
-+const scopes = new Map<string, TestScope>();
-+
-+function openService() {
-+  const database = new OpenBotDatabase(userData);
-+  const store = new AgentStore(userData, home, database);
-+  const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
-+  const service = new AgentService({
-+    store,
-+    mailbox,
-+    browser,
-+    preferredProvider: "codex",
-+    offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
-+    finishCheck: true,
-+    finishScope: (agentId) =>
-+      automaticScopes.has(agentId)
-+        ? "auto"
-+        : scopes.has(agentId)
-+          ? (scopes.get(agentId) ?? null)
-+          : "legacy",
-+    agentApiKeys: new AgentApiKeys(join(root, "agent-api-keys")),
-+  });
-+  const events: AgentEvent[] = [];
-+  service.on("event", (event) => events.push(event));
-+  return { database, store, mailbox, service, events };
-+}
-+
-+const current = openService();
-+
-+const ended = (status: string | undefined) =>
-+  status === "completed" ||
-+  status === "failed" ||
-+  status === "interrupted" ||
-+  status === "cancelled";
-+
-+async function createAgent(name: string) {
-+  const { service } = current;
-+  const agent = await runCauseEffect(
-+    service.createAgent({
-+      name,
-+      description: "Checks the automatic plan continuation.",
-+      avatarSeed: name.toLowerCase(),
-+      avatarHue: null,
-+      initialMessage: "Hello.",
-+    }),
-+  );
-+  await waitFor(`${name}'s first turn`, () =>
-+    service
-+      .listQueue(agent.id)
-+      .deliveries.every((delivery) => ended(delivery.status)),
-+  );
-+  return agent;
-+}
-+
-+async function send(
-+  agentId: string,
-+  text: string,
-+  taskId?: string,
-+): Promise<string> {
-+  const receipt = await runCauseEffect(
-+    current.service.sendMessage({
-+      agentId,
-+      text,
-+      attachmentDraftIds: [],
-+      ...(taskId ? { taskId } : {}),
-+    }),
-+  );
-+  const deliveryId = receipt.deliveries[0]?.id;
-+  assert.ok(deliveryId, "The message has a delivery.");
-+  return deliveryId;
-+}
-+
-+const turnEvent = (type: "turn-started" | "turn-completed", turnId: string) =>
-+  current.events.some(
-+    (event) => event.type === type && event.turnId === turnId,
-+  );
-+
-+function settled(deliveryId: string, timeoutMs?: number) {
-+  return waitFor(
-+    `delivery ${deliveryId} to end`,
-+    () => {
-+      const delivery = current.mailbox.getDelivery(deliveryId)?.delivery;
-+      if (!ended(delivery?.status)) return null;
-+      const turnId = delivery?.turnId;
-+      const turnOpen =
-+        turnId &&
-+        turnEvent("turn-started", turnId) &&
-+        !turnEvent("turn-completed", turnId);
-+      return turnOpen ? null : delivery?.status;
-+    },
-+    timeoutMs,
-+  );
-+}
-+
-+const turnsSince = (mark: number) => loggedTurns().slice(mark);
-+
-+try {
-+  await runCauseEffect(current.service.initialize());
-+
-+  const mode = "enhanced";
-+
-+  const { service, mailbox } = current;
-+  const lead = await createAgent("Echo");
-+  for (const kind of [
-+    "welcome",
-+    "arrival-before-question",
-+    "two",
-+    "normal",
-+    "approval",
-+    "notice",
-+  ]) {
-+    await check(kind, async () => {
-+      const setup = kind !== "normal" && kind !== "approval";
-+      const early = kind === "arrival-before-question";
-+      const gate = join(root, "hold-card");
-+      if (early) writeFileSync(gate, "hold");
-+      const before = loggedTurns().length;
-+      const target = setup
-+        ? await runCauseEffect(
-+            service.createAgent(
-+              {
-+                name: kind,
-+                description: "Checks the project.",
-+                avatarSeed: kind,
-+                avatarHue: null,
-+                initialMessage: agentWelcomeMessage({ language: "English" }),
-+              },
-+              undefined,
-+              undefined,
-+              undefined,
-+              true,
-+            ),
-+          )
-+        : await createAgent(kind);
-+      if (!setup)
-+        await send(
-+          target.id,
-+          kind === "normal"
-+            ? "REAL-QUESTION-TEST"
-+            : plan({ steps: [], approvalCommand: "unzip -t archive.zip" }),
-+        );
-+      const second =
-+        kind === "two"
-+          ? await runCauseEffect(
-+              service.createAgent(
-+                {
-+                  name: "second",
-+                  description: "Checks the project.",
-+                  avatarSeed: "second",
-+                  avatarHue: null,
-+                  initialMessage: agentWelcomeMessage({ language: "English" }),
-+                },
-+                undefined,
-+                undefined,
-+                undefined,
-+                true,
-+              ),
-+            )
-+          : undefined;
-+      if (second)
-+        await waitFor(
-+          "second welcome",
-+          () => service.pendingPrompts().find((p) => p.agentId === second.id),
-+          4000,
-+        );
-+      const prompt = () =>
-+        service.pendingPrompts().find((p) => p.agentId === target.id);
-+      const approval = () =>
-+        current.events.find(
-+          (e) => e.type === "approval" && e.approval.agentId === target.id,
-+        );
-+      if (early)
-+        await waitFor(
-+          "welcome before prompt",
-+          () =>
-+            turnsSince(before).some((t) =>
-+              t.text.includes("OpenBot sent this setup message"),
-+            ),
-+          4000,
-+        );
-+      else
-+        await waitFor(
-+          `initial ${kind}`,
-+          () => (kind === "approval" ? !!approval() : !!prompt()),
-+          4000,
-+        );
-+      const task = `WORK-${kind}`;
-+      const mark = loggedTurns().length;
-+      const sent = await send(
-+        lead.id,
-+        "Delegate. " +
-+          plan({
-+            steps: [],
-+            answer: "Delegated.",
-+            calls: [
-+              {
-+                tool: "send_message",
-+                arguments: {
-+                  recipientAgentIds: second
-+                    ? [target.id, second.id]
-+                    : [target.id],
-+                  text: task,
-+                  expectsReply: kind !== "notice",
-+                },
-+              },
-+            ],
-+          }),
-+      );
-+      assert.equal(await settled(sent), "completed");
-+      const delivery = await waitFor(
-+        `queued ${kind}`,
-+        () =>
-+          service.listQueue(target.id).deliveries.find((d) => d.text === task),
-+        3000,
-+      );
-+      const status = () => mailbox.getDelivery(delivery.id)?.delivery.status;
-+      if (early) {
-+        assert.equal(!!prompt(), false);
-+        await rm(gate);
-+      }
-+      const other = second
-+        ? await waitFor(
-+            "second delivery",
-+            () =>
-+              service
-+                .listQueue(second.id)
-+                .deliveries.find((d) => d.text === task),
-+            3000,
-+          )
-+        : undefined;
-+      const resume = setup && kind !== "notice";
-+      if (resume) assert.equal(await settled(delivery.id, 5000), "completed");
-+      if (other && resume)
-+        assert.equal(await settled(other.id, 5000), "completed");
-+      await new Promise((done) => setTimeout(done, 500));
-+      if (other)
-+        assert.equal(
-+          mailbox.getDelivery(other.id)?.delivery.status,
-+          resume ? "completed" : "queued",
-+        );
-+      const runs = turnsSince(mark).filter(
-+        (t) => t.text.includes(task) && !t.text.includes("Delegate."),
-+      ).length;
-+      const detail = {
-+        mode,
-+        kind,
-+        status: status(),
-+        runs,
-+        questionPending: !!prompt(),
-+      };
-+      process.stdout.write(`OBSERVED ${JSON.stringify(detail)}\n`);
-+      assert.equal(status(), resume ? "completed" : "queued");
-+      assert.equal(runs, resume ? (second ? 2 : 1) : 0);
-+      if (kind !== "approval") assert.equal(!!prompt(), !resume);
-+      return detail;
-+    });
-+  }
-+  report.passed = true;
-+} catch (error) {
-+  report.error =
-+    error instanceof Error ? (error.stack ?? error.message) : String(error);
-+  process.exitCode = 1;
-+} finally {
-+  await runCauseEffect(current.service.stop()).catch(() => {});
-+  report.checkedAt = new Date().toISOString();
-+  current.database.close();
-+  mkdirSync(OUT, { recursive: true });
-+  writeFileSync(
-+    join(OUT, "report.json"),
-+    `${JSON.stringify(report, null, 2)}\n`,
-+  );
-+  await rm(root, { recursive: true, force: true });
-+  for (const entry of report.checks)
-+    process.stdout.write(`PASS ${entry.name}\n`);
-+  process.stdout.write(
-+    `${report.passed ? "PASS" : "FAIL"} ${join(OUT, "report.json")}\n`,
-+  );
-+  if (report.error) process.stdout.write(`${report.error}\n`);
-+}
+   await check("a turn with open steps continues once, then the request completes", async () => {
+     const agent = await createAgent("Finisher");
+     const mark = loggedTurns().length;
+@@ -3641,6 +3920,7 @@ try {
+     return { checks: ran.length, laterChecks: later.length };
+   });
+ 
++  assert.ok(CASES !== "own" || report.checks.length > 0, "No ToMeMyBots case ran.");
+   report.passed = true;
+ } catch (error) {
+   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

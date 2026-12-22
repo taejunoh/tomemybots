@@ -17,4 +17,4 @@ Prefer run-specific temporary directories with automatic teardown. Preserve evid
 
 On a return notification, collect the original run’s exit status and evidence. Do not launch another check or schedule a new wake-up. Treat a progress note as pending. For corrections, send only the changed scope against the original assignment. Reuse the current work record. Keep original restrictions, approval requirements and cancellation decisions in force even when the host provides automatic continuation.
 
-On return, check the run and revision before retrying. Use list_waits before any permitted external wait. Never create a routine to wait for a teammate. See the team kit’s OPERATING-GUIDE.md for host requirements.
+On return, check the run and revision before retrying. Use list_waits before any permitted external wait. Never create a routine to wait for a teammate. If OpenBot asks you to continue while a required teammate still works, do only independent, authorized work. If that teammate was stopped or removed, reassign the missing step or report it. See the team kit’s OPERATING-GUIDE.md for host requirements.

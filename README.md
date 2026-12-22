@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="QUICKSTART.md#update-an-existing-team"><img src="docs/readme/start.svg" height="44" alt="Get started"></a>&nbsp;
-  <a href="https://github.com/taejunoh/tomemybots/releases/download/v0.4.1/tomemybots-0.4.1.zip"><img src="docs/readme/download.svg" height="44" alt="Download ToMeMyBots ZIP for v0.4.1"></a>
+  <a href="https://github.com/taejunoh/tomemybots/releases/download/v0.4.2/tomemybots-0.4.2.zip"><img src="docs/readme/download.svg" height="44" alt="Download ToMeMyBots ZIP for v0.4.2"></a>
 </p>
 
 <p align="center">
@@ -38,8 +38,8 @@ Keep your current OpenBot app, account and team. ToMeMyBots brings the Enhanced 
 **Already have a team?** Paste this request into your existing lead’s direct chat. For a reviewed local kit, point the agent to that folder instead of the release.
 
 ```text
-Update my existing team in place using ToMeMyBots v0.4.1.
-https://github.com/taejunoh/tomemybots/releases/tag/v0.4.1
+Update my existing team in place using ToMeMyBots v0.4.2.
+https://github.com/taejunoh/tomemybots/releases/tag/v0.4.2
 Follow the tagged Quick Start archive checks. Back up the affected
 instructions and skills, compare them with my current setup, and apply
 only authorized differences. Preserve my agents, chats, channels,
@@ -51,7 +51,7 @@ any limits. Do not install software or patch OpenBot.
 
 The [source patches](enhancements/openbot/README.md) are for maintainers. Only a compatible host can enforce runtime checks. Installing skills alone cannot change OpenBot’s completion engine.
 
-For a manual install, download the [matching SHA-256 file](https://github.com/taejunoh/tomemybots/releases/download/v0.4.1/tomemybots-0.4.1.zip.sha256) and [verify the archive](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent) before extracting it.
+For a manual install, download the [matching SHA-256 file](https://github.com/taejunoh/tomemybots/releases/download/v0.4.2/tomemybots-0.4.2.zip.sha256) and [verify the archive](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent) before extracting it.
 
 Already have a team? [Compare your setup before upgrading](RELEASE-NOTES.md#upgrade-an-existing-team).
 
@@ -111,18 +111,18 @@ See [native handoffs and waits](OPERATING-GUIDE.md#native-handoffs-and-waits) fo
 
 | Task | What the kit asks agents to do | What requires host support |
 | --- | --- | --- |
-| Avoid duplicate work | Check the assignment, recipient, revision and existing results before retrying. | Native duplicate suppression requires compatible host support. |
-| Wait for replies | Keep progress reports separate from required evidence. | A compatible host can also check pending replies before automatic continuation. |
-| Pass on the user's scope | Send the assigned step, permitted actions, exclusions and required evidence to the approved recipient. | The patched host can quote an eligible request only with explicit project configuration. |
+| Avoid duplicate work | Check the assignment, recipient, revision and existing results before retrying. | OpenBot delivers two separate sends of the same text twice. The receipt check is the safeguard. |
+| Wait for replies | Keep progress reports separate from required evidence. | OpenBot can recognize a wait, but may still check the request after the first of several replies. The maintainer patch defers that check. |
+| Pass on the user's scope | Send the assigned step, permitted actions, exclusions and required evidence to the approved recipient. | None. The sender writes the scope into the handoff. |
 | Resume a long check | Save the run reference, wait for the required result and verify it once. | Waking a stopped conversation requires a host trigger and a reply path. Routines stay off by default. |
 
-Required approvals remain in force. See [what was tested](OPERATING-GUIDE.md#automatic-quoting-and-recovery) before relying on unattended execution.
+Required approvals remain in force. See [what was tested](OPERATING-GUIDE.md#recovery-limits) before relying on unattended execution.
 
 ## Optional skill · RepoFinch discovery
 
 [Search RepoFinch](optional/README.md) for up to three skill repositories by keyword, category, seven-day growth or total GitHub stars. Search terms stay out of the catalog request. The helper only returns candidates. You decide whether to review or install any of them.
 
-The [v0.4.1 ToMeMyBots ZIP](https://github.com/taejunoh/tomemybots/releases/download/v0.4.1/tomemybots-0.4.1.zip) includes this add-on under `optional/`. Guided Bootstrap registers only the three core skills after approval. [Enable RepoFinch for one agent](optional/README.md#install-for-one-agent) if you want discovery.
+The [v0.4.2 ToMeMyBots ZIP](https://github.com/taejunoh/tomemybots/releases/download/v0.4.2/tomemybots-0.4.2.zip) includes this add-on under `optional/`. Guided Bootstrap registers only the three core skills after approval. [Enable RepoFinch for one agent](optional/README.md#install-for-one-agent) if you want discovery.
 
 Try the helper from the verified kit with Python 3.11+ before enabling it for an agent.
 
