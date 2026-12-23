@@ -1,31 +1,44 @@
 # ToMeMyBots release notes
 
-## ToMeMyBots v0.4.2 — A smaller runtime patch for OpenBot 0.94.1
+## ToMeMyBots v0.4.3 — Safer handoffs and recovery
 
-- The guide now covers new chats for unrelated projects, follow-ups to running work, stopped teammates and channel memory. It uses tools already in OpenBot.
-- The source patch keeps one change. When one request needs several teammate replies, the completion check waits for the replies still in progress. It targets OpenBot 0.94.1 and replaces the v0.4.1 patch.
-- **Fix for maintainers.** With the v0.4.1 patch, stopping a teammate could prevent the completion check from running at all. A teammate stopped before the other reply arrives no longer blocks it. See the [remaining limit](enhancements/openbot/README.md#known-limits).
-- Removed from the patch: the item checker, project quotation, duplicate-send suppression, welcome-question skip and rewritten continuation note. The official app does not suppress duplicate sends or skip welcome questions, so follow the handoff instructions.
-- The official app is unchanged. Scripted tests do not measure how often a live model continues too early.
+- Before replacing work, check for other assignments to the same teammate. One interrupt can cancel several queued messages. [Inspect the queue and saved effects](OPERATING-GUIDE.md#replace-work-safely) even when the tool reports an error.
+- Keep clarification questions open until final evidence arrives. Reconcile missing checks after a teammate stops. Respect user cancellations.
+- Save a verified location for the [offline audit](docs/RUN-AUDIT.md#use-it-with-an-existing-team). Existing teams can count manually if the kit is unavailable.
+- The [maintainer patch](enhancements/openbot/README.md) targets outstanding replies, the last teammate stopping and repeated sends during an active handoff. The regression checks address unrelated turns and invalid test selections. These source changes require a compatible OpenBot build. The team update leaves the official app unchanged.
 
 ### Upgrade an existing team
 
-Follow the [in-place instructions](QUICKSTART.md#update-an-existing-team). From v0.4.1, compare the operating guide, founder-routing and engineering-delivery with your local edits. Role instructions, agents, channels, models and permissions have not changed.
+[Update in place](QUICKSTART.md#update-an-existing-team). From v0.4.2, compare the operating guide, Founder Interface and Engineering Lead instructions, and the founder-routing and engineering-delivery skills with your local edits. Preserve agent identities, settings and ongoing work. Keep the existing approval requirements.
 
-Download `tomemybots-0.4.2.zip` and `tomemybots-0.4.2.zip.sha256`. [Verify all 41 entries](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). Review [separate runtime terms](enhancements/openbot/LICENSING.md) before using the source patch.
+Download `tomemybots-0.4.3.zip` and `tomemybots-0.4.3.zip.sha256`. [Verify the full archive](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). Review [separate runtime terms](enhancements/openbot/LICENSING.md) before using the source patch.
+
+## Historical release · ToMeMyBots v0.4.2 — A smaller runtime patch for OpenBot 0.94.1
+
+- The guide now covers new chats for unrelated projects, follow-ups to running work, stopped teammates and channel memory. It uses tools already in OpenBot.
+- The source patch keeps one change. When one request needs several teammate replies, the completion check waits for the replies still in progress. It targets OpenBot 0.94.1 and replaces the v0.4.1 patch.
+- **Fix for maintainers.** With the v0.4.1 patch, stopping a teammate could prevent the completion check from running at all. A teammate stopped before the other reply arrives no longer blocks it. See the [remaining limit](https://github.com/taejunoh/tomemybots/blob/v0.4.2/enhancements/openbot/README.md#known-limits).
+- Removed from the patch: the item checker, project quotation, duplicate-send suppression, welcome-question skip and rewritten continuation note. The official app does not suppress duplicate sends or skip welcome questions, so follow the handoff instructions.
+- The official app is unchanged. Scripted tests do not measure how often a live model continues too early.
+
+### Upgrading to v0.4.2
+
+Follow the [in-place instructions](https://github.com/taejunoh/tomemybots/blob/v0.4.2/QUICKSTART.md#update-an-existing-team). From v0.4.1, compare the operating guide, founder-routing and engineering-delivery with your local edits. Role instructions, agents, channels, models and permissions have not changed.
+
+Download `tomemybots-0.4.2.zip` and `tomemybots-0.4.2.zip.sha256`. [Verify all 41 entries](https://github.com/taejunoh/tomemybots/blob/v0.4.2/QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). Review [separate runtime terms](https://github.com/taejunoh/tomemybots/blob/v0.4.2/enhancements/openbot/LICENSING.md) before using the source patch.
 
 ## Historical release · ToMeMyBots v0.4.1 — Track approvals through final delivery
 
 - The owner checks required evidence after workers finish. Pending independent checks stay open.
 - Use run-specific temporary storage. Keep cleanup separate from evidence collection and preserve required platform approvals.
-- Count distinct requests across the team through final reporting. A prompt alone cannot establish a manual click. Try the optional [offline audit](docs/RUN-AUDIT.md).
+- Count distinct requests across the team through final reporting. A prompt alone cannot establish a manual click. Try the optional [offline audit](https://github.com/taejunoh/tomemybots/blob/v0.4.1/docs/RUN-AUDIT.md).
 - Maintainers can test the included source patches against OpenBot v0.93.0. The patches retain the host’s earlier-topic check. Scripted backend tests exercise duplicate handoffs and pending replies. The team update does not modify the installed app.
 
 ### Upgrading to v0.4.1
 
 Follow the [in-place instructions](https://github.com/taejunoh/tomemybots/blob/v0.4.1/QUICKSTART.md#update-an-existing-team). Compare Founder Interface, Engineering Lead and Independent QA responsibilities and the three core skills with local edits. Preserve the current team, access and approval settings. The offline audit needs no installation.
 
-Download `tomemybots-0.4.1.zip` and `tomemybots-0.4.1.zip.sha256`. [Verify all 41 entries](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). Review [separate runtime terms](enhancements/openbot/LICENSING.md) before using the source patches.
+Download `tomemybots-0.4.1.zip` and `tomemybots-0.4.1.zip.sha256`. [Verify all 41 entries](https://github.com/taejunoh/tomemybots/blob/v0.4.1/QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). Review [separate runtime terms](https://github.com/taejunoh/tomemybots/blob/v0.4.1/enhancements/openbot/LICENSING.md) before using the source patches.
 
 ## Historical release · ToMeMyBots v0.4.0 — One kit for your existing OpenBot team
 

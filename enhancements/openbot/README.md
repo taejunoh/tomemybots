@@ -1,4 +1,4 @@
-# ToMeMyBots runtime · v0.4.2
+# ToMeMyBots runtime · v0.4.3
 
 [Team guide](../../README.md) · [Existing team upgrade](../../RELEASE-NOTES.md#upgrade-an-existing-team) · [License](LICENSING.md) · [Notices](NOTICE)
 
@@ -17,15 +17,22 @@ A lead asks two teammates for required replies in separate `send_message` calls.
 | Official 0.94.1 | Runs a completion check that can answer `waiting`. If the checker answers `continue`, the lead gets another turn. |
 | Patched 0.94.1 | Defers the check until no other active, unanswered request belongs to the same user request. |
 
-Unrelated user requests, channel results and teammates that already replied keep the official behavior. The patch adds no setting, permission or approval change.
+A linked question that requests a reply keeps the delegation open. The teammate can still send its final result. An explicit final reply counts even if the sender's turn stays open.
+
+When the lead has consumed a partial result and the last outstanding teammate stops, the host sends a blocked result for that assignment. The owner can check the missing evidence once, even if the stopped teammate is removed. This does not retry the interrupted task. A later user message in the same lane suppresses recovery of the older request.
+
+For one plain direct assignment that expects a reply, the host reuses the original receipt while an identical assignment is queued or running. It compares the user request, sender, recipient, task lanes and trimmed text. The receipt includes `reused: true`. Give a revised assignment a distinct revision in its text. Check the original result and saved effects before an intentional retry.
+
+Unrelated user requests and channel results retain their own completion checks. The patch adds no setting, permission or approval change.
 
 Channel handoffs were covered upstream by [PR #22486](https://github.com/openbot-hub/openbot/pull/22486). [Issue #22703](https://github.com/openbot-hub/openbot/issues/22703) describes the direct-message case.
 
 ## Known limits
 
-- If a teammate is stopped or deleted **after** the lead has read the other reply, OpenBot starts no new turn for the lead, so the deferred check does not run. Tell the lead to finish without that teammate. The official host ends the same way when its checker answers `waiting`.
-- Independent work that the lead could do between replies is checked only after the last reply.
-- Two separate sends of the same text are delivered twice.
+- The host still selects a teammate by agent ID when interrupting work. Follow the [replacement checks](../../OPERATING-GUIDE.md#replace-work-safely) to protect other queued assignments.
+- The stop report requires a completed sibling result and a matching user request. It does not guarantee recovery after a crash, an unrelated later user message or cancellation of the whole request.
+- The duplicate check excludes replies, group sends, file transfers, messaging bridges and ambiguous origins. Protect external writes at the destination. The host can deliver another assignment after completion.
+- Independent work that the lead could do between replies may wait until the last reply.
 - The tests use a scripted provider. They do not measure live model behavior or the packaged desktop app.
 
 ## Maintainer verification in a disposable source tree
@@ -48,7 +55,9 @@ sh "$addon/test.sh"
 bun run build
 ```
 
-The helper checks the exact Git revision, patch digests and clean checkout before applying [runtime](patches/01-runtime.patch) and [test](patches/02-tests.patch) changes. The [manifest](manifest.json) records the expected contents of the patched files. The test script splits the upstream suite into four parts because one run exceeds the 100-agent host limit. Launching Electron requires the upstream runtime prerequisites, including any skipped installation steps. Do not point an experimental build at a live profile.
+The helper checks the exact Git revision, patch digests and clean checkout before applying [runtime](patches/01-runtime.patch) and [test](patches/02-tests.patch) changes. The [manifest](manifest.json) records the expected contents of the patched files. The test script splits the upstream suite into four parts because one run exceeds the 100-agent host limit. Each group runs in a separate temporary profile. The runner checks the combined names against all registered cases and rejects empty, repeated or missing results. The rule confirmation test identifies its own request and thread so unrelated memory reviews and task reports do not inflate turn counts. To run a single group, set `TOMEMYBOTS_CASES=own` or use a zero-based fraction such as `1/4` with `bun scripts/plan-continuation-e2e.ts`. Invalid indices and empty selections fail.
+
+Launching Electron requires the upstream runtime prerequisites, including any skipped installation steps. Do not point an experimental build at a live profile.
 
 Use a clean checkout. Do not apply this patch over an earlier ToMeMyBots patch.
 

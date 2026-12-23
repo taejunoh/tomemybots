@@ -38,6 +38,38 @@ def agents(output):
     return {action["key"]: action for action in output["actions"] if action["kind"] == "agent"}
 
 
+class HandoffPolicyTests(unittest.TestCase):
+    """Check the instructions delivered by setup. Runtime behavior needs host tests."""
+
+    def owner_materials(self):
+        planned = agents(result())
+        for owner, skill in (("founder-interface", "founder-routing"),
+                             ("engineering", "engineering-delivery")):
+            yield owner, planned[owner]["instructions"]
+            yield skill, (HERE / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+
+    def test_interrupt_requires_an_isolated_target_and_effect_check(self):
+        for name, text in self.owner_materials():
+            with self.subTest(name=name):
+                self.assertIn("interrupt_agent only for your sole outstanding assignment", text)
+                self.assertIn("other assignments exist or the queue is unclear, do not interrupt", text)
+                self.assertIn("Even on error, inspect cancelledMessages, interruptedTurnId", text)
+
+    def test_question_or_stop_does_not_accept_a_result(self):
+        for name, text in self.owner_materials():
+            with self.subTest(name=name):
+                self.assertIn("question leaves the result pending", text)
+                self.assertIn("original receipt and revision", text)
+                self.assertIn("Never restart a cancelled request", text)
+
+    def test_owner_can_find_the_audit_or_fall_back_without_installing(self):
+        for name, text in self.owner_materials():
+            with self.subTest(name=name):
+                self.assertIn("kit path and hashes", text)
+                self.assertIn("run_audit.py", text)
+                self.assertIn("count manually and mark incomplete totals unknown", text)
+
+
 class RouteTests(unittest.TestCase):
     def test_one_provider_can_cover_all_ten_separate_roles(self):
         output = result()

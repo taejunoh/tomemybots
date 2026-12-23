@@ -17,4 +17,10 @@ Prefer run-specific temporary directories with automatic teardown. Preserve evid
 
 On a return notification, collect the original run’s exit status and evidence. Do not launch another check or schedule a new wake-up. Treat a progress note as pending. For corrections, send only the changed scope against the original assignment. Reuse the current work record. Keep original restrictions, approval requirements and cancellation decisions in force even when the host provides automatic continuation.
 
-On return, check the run and revision before retrying. Use list_waits before any permitted external wait. Never create a routine to wait for a teammate. If OpenBot asks you to continue while a required teammate still works, do only independent, authorized work. If that teammate was stopped or removed, reassign the missing step or report it. See the team kit’s OPERATING-GUIDE.md for host requirements.
+On return, check the run and revision before retrying. Use list_waits before any permitted external wait. Never create a routine to wait for a teammate. If OpenBot asks you to continue while a required teammate still works, do only independent, authorized work. See the team kit’s OPERATING-GUIDE.md for host requirements.
+
+Use interrupt_agent only for your sole outstanding assignment to that teammate after confirming it is running. If other assignments exist or the queue is unclear, do not interrupt. Even on error, inspect cancelledMessages, interruptedTurnId, queue state and saved effects before retrying.
+
+A question leaves the result pending. Match final evidence to the original receipt and revision. When the last teammate stops, check cancellation before recovering any missing work within scope. Never restart a cancelled request. Keep required independent checks open until a qualified verifier returns a verdict. Report any missing evidence you cannot recover.
+
+For requested counts, recheck the kit path and hashes in the owner’s workspace before using run_audit.py. If unavailable, count manually and mark incomplete totals unknown. Follow docs/RUN-AUDIT.md in that kit.

@@ -1,5 +1,56 @@
+diff --git a/src/backend/agent/openbot-tool-router.ts b/src/backend/agent/openbot-tool-router.ts
+index 4cd8171fb1..c3a1c34d34 100644
+--- a/src/backend/agent/openbot-tool-router.ts
++++ b/src/backend/agent/openbot-tool-router.ts
+@@ -5243,22 +5243,31 @@ export class OpenBotToolRouter {
+       const taskId = answerTaskId && this.#tasks.threadId(answerTaskId) !== null ? answerTaskId : undefined;
+       const messaging = this.#mailbox.answerReturn(answeredRequestIds, recipientValues);
+       const text = params.arguments.text;
+-      const receipt = yield* this.#mailbox
+-        .enqueue({
+-          sender: { kind: "agent", agentId: senderAgentId },
+-          ...(requesterIds.length > 0 ? { requesterIds } : {}),
+-          recipientAgentIds: recipientValues,
+-          text,
+-          sourcePaths: paths,
+-          replyToMessageId: replyTo,
+-          ...(expectsReply === undefined ? {} : { expectsReply }),
+-          ...(messaging ? { messaging } : {}),
+-          ...(messagingReturn ? { messagingReturn } : {}),
+-          ...(senderTaskId ? { senderTaskId } : {}),
+-          ...(taskId ? { taskId } : {}),
+-          idempotencyKey: toolCallIdempotencyKey(params),
+-        })
++      const { receipt, reused } = yield* this.#mailbox
++        .enqueueAssignment(
++          {
++            sender: { kind: "agent", agentId: senderAgentId },
++            ...(requesterIds.length > 0 ? { requesterIds } : {}),
++            recipientAgentIds: recipientValues,
++            text,
++            sourcePaths: paths,
++            replyToMessageId: replyTo,
++            ...(expectsReply === undefined ? {} : { expectsReply }),
++            ...(messaging ? { messaging } : {}),
++            ...(messagingReturn ? { messagingReturn } : {}),
++            ...(senderTaskId ? { senderTaskId } : {}),
++            ...(taskId ? { taskId } : {}),
++            idempotencyKey: toolCallIdempotencyKey(params),
++          },
++          params.turnId,
++        )
+         .pipe(toToolOperationFailed);
++      if (reused) {
++        return {
++          success: true,
++          contentItems: [{ type: "inputText", text: JSON.stringify({ ...receipt, reused: true }) }],
++        };
++      }
+       const deliveries = yield* this.#steerDeliveries(receipt.deliveries);
+       const snapshot = this.#conversation.ensureSnapshot(senderAgentId, params.threadId);
+       this.#mailboxSync.syncMailboxMessages(snapshot);
 diff --git a/src/backend/agent/turn-lifecycle.ts b/src/backend/agent/turn-lifecycle.ts
-index a5b54f953c..08b77af640 100644
+index a5b54f953c..f94cb1a7aa 100644
 --- a/src/backend/agent/turn-lifecycle.ts
 +++ b/src/backend/agent/turn-lifecycle.ts
 @@ -1241,6 +1241,11 @@ export class TurnLifecycle {
@@ -22,11 +73,103 @@ index a5b54f953c..08b77af640 100644
          !this.#hooks.awaitsChannelResult(agentId, laneTaskId, requestTurns) &&
          !this.#hooks.briefedTaskWorks(agentId, laneTaskId, requestTurns)
            ? this.#planContinues(agentId, laneTaskId, turnId, deliveries, latestAssistant?.text)
+@@ -4938,7 +4944,7 @@ export class TurnLifecycle {
+       !originAgentId ||
+       originAgentId === agentId ||
+       !this.#mailbox.expectsReply(messageId) ||
+-      this.#mailbox.hasReplyFrom(agentId, messageId) ||
++      this.#mailbox.hasResultFrom(agentId, messageId) ||
+       this.#mailbox.heldByTask(agentId, messageId) ||
+       this.#mailbox.hasAgentReplyOrRequestFromTurnTo(agentId, turnId, recipientAgentId, requestIds) ||
+       (text === undefined && this.#mailbox.hasRequestFromTurn(agentId, turnId)) ||
 diff --git a/src/backend/mailbox-store.ts b/src/backend/mailbox-store.ts
-index 7dffa7fa4b..b641bd1472 100644
+index 7dffa7fa4b..1a25f6c64d 100644
 --- a/src/backend/mailbox-store.ts
 +++ b/src/backend/mailbox-store.ts
-@@ -1513,6 +1513,16 @@ export class MailboxStore {
+@@ -38,7 +38,7 @@ import { type DynamicRecord, isNumber, isOneOf, isString } from "@openbot/contra
+ import { QueueEditRejectedError } from "@openbot/contracts/team-protocol/queue-edit-v1";
+ import { sourceText } from "@openbot/i18n/source";
+ import { createOpenBotLogger, redactText } from "@openbot/logging";
+-import { Effect, Result, Schema } from "effect";
++import { Effect, Result, Schema, Semaphore } from "effect";
+ import {
+   AttachmentFiles,
+   type ExportedAttachmentFile,
+@@ -67,6 +67,7 @@ const logger = createOpenBotLogger("mailbox-store");
+ const MAX_ATTACHMENTS = INPUT_LIMITS.attachments;
+ const FAILED_REQUEST_REASON_LIMIT = 2_000;
+ const FAILED_REQUEST_KEY_PREFIX = "failed-request:";
++const STOP_REPORT_KEY_PREFIX = `${FAILED_REQUEST_KEY_PREFIX}stopped.`;
+ export const AUTO_RESULT_KEY_PREFIX = "auto-result:";
+ export const CHANNEL_RETURN_KEY_PREFIX = "channel-request-result:";
+ const RESTARTED_RESULT_KEY_PREFIX = "restarted-result:";
+@@ -795,6 +796,65 @@ export class MailboxStore {
+     );
+   }
+ 
++  // Serialize lookup + enqueue: the normal enqueue may yield while preparing transfers.
++  readonly #assignmentLock = Semaphore.makeUnsafe(1);
++
++  enqueueAssignment(input: EnqueueInput, turnId: string) {
++    const send = () => this.enqueue(input).pipe(Effect.map((receipt) => ({ receipt, reused: false })));
++    const [recipient] = input.recipientAgentIds;
++    if (
++      input.sender.kind !== "agent" ||
++      !recipient ||
++      input.recipientAgentIds.length !== 1 ||
++      input.expectsReply === false ||
++      input.replyToMessageId ||
++      input.sourcePaths?.length ||
++      input.messaging ||
++      input.messagingReturn ||
++      input.requesterIds?.length ||
++      !input.text.trim()
++    )
++      return send();
++    const sender = input.sender.agentId;
++    return this.#assignmentLock.withPermit(
++      Effect.suspend(() => {
++        // Mixed turns, channels and unrelated incoming requests have no unambiguous origin.
++        const contexts = this.findDeliveriesByTurn(sender, turnId);
++        if (contexts.length !== 1 || !contexts[0] || contexts[0].channelId) return send();
++        const { delivery } = contexts[0];
++        const origin =
++          delivery.sender.kind === "user" ? delivery : this.userRequestOfReply(sender, delivery.messageId)?.delivery;
++        if (!origin || this.messagingOrigin(origin.id)) return send();
++        for (const active of this.#openDeliveriesOf(recipient)) {
++          if (!isActiveDelivery(active)) continue;
++          const prior = this.#messageById(active.messageId);
++          if (
++            prior?.sender.kind !== "agent" ||
++            prior.sender.agentId !== sender ||
++            prior.senderTaskId !== input.senderTaskId ||
++            prior.taskId !== input.taskId ||
++            prior.text !== input.text.trim() ||
++            prior.expectsReply === false ||
++            prior.replyToMessageId ||
++            prior.channelId ||
++            prior.senderChannelId ||
++            prior.messaging ||
++            prior.messagingReturn ||
++            prior.attachments.length ||
++            prior.voiceRecording ||
++            prior.requesterIds?.length ||
++            this.#deliveriesOfMessage(prior.id).length !== 1 ||
++            this.#answeredRequest(active.id) ||
++            this.#userRequestOf(sender, prior.id)?.delivery.id !== origin.id
++          )
++            continue;
++          return Effect.succeed({ receipt: this.#receipt(prior.id), reused: true });
++        }
++        return send();
++      }),
++    );
++  }
++
+   enqueue = Effect.fn("MailboxStore.enqueue")(function* (
+     this: MailboxStore,
+     input: EnqueueInput,
+@@ -1513,6 +1573,16 @@ export class MailboxStore {
      );
    }
  
@@ -35,7 +178,7 @@ index 7dffa7fa4b..b641bd1472 100644
 +    return this.#state.deliveries.some(
 +      (delivery) =>
 +        this.#awaitsTeammateDelivery(agentId, taskId, delivery, messages) &&
-+        !this.hasReplyFrom(delivery.recipientAgentId, delivery.messageId) &&
++        !this.#answeredRequest(delivery.id) &&
 +        this.#userRequestOf(agentId, delivery.messageId)?.delivery.id === userDeliveryId,
 +    );
 +  }
@@ -43,12 +186,42 @@ index 7dffa7fa4b..b641bd1472 100644
    teammateStillWorks(agentId: string, taskId: string | null): boolean {
      const messages = this.#messagesById();
      return this.#state.deliveries.some(
-@@ -2983,13 +2993,17 @@ export class MailboxStore {
+@@ -2979,17 +3049,46 @@ export class MailboxStore {
+ 
+   answersRequestOf(agentId: string, messageId: string): boolean {
+     const reply = this.#messageById(messageId);
+-    return reply !== undefined && isAnswer(reply) && this.#answeredRequestOf(agentId, reply) !== undefined;
++    return (
++      reply !== undefined &&
++      isAnswer(reply) &&
++      (this.#answeredRequestOf(agentId, reply) !== undefined || this.#stopReportOrigin(agentId, reply) !== null)
++    );
    }
  
    userRequestOfReply(agentId: string, messageId: string): DeliveryContext | null {
 +    const reply = this.#messageById(messageId);
-+    return reply && isAnswer(reply) ? this.#userRequestOf(agentId, reply.replyToMessageId) : null;
++    return reply && isAnswer(reply)
++      ? (this.#userRequestOf(agentId, reply.replyToMessageId) ?? this.#stopReportOrigin(agentId, reply))
++      : null;
++  }
++
++  // Removing a stopped teammate deletes its inbound delegation. The persisted blocked
++  // report still belongs to the same owner and request; retain only the delivery ID.
++  #stopReportOrigin(agentId: string, reply: StoredMessage): DeliveryContext | null {
++    if (reply.channelId || !reply.replyToMessageId || this.#messageById(reply.replyToMessageId)) return null;
++    const key = Object.keys(this.#state.idempotency).find(
++      (key) => key.startsWith(STOP_REPORT_KEY_PREFIX) && this.#state.idempotency[key] === reply.id,
++    );
++    if (!key) return null;
++    const origin = this.getDelivery(key.slice(key.lastIndexOf(".") + 1));
++    return origin &&
++      origin.delivery.recipientAgentId === agentId &&
++      origin.delivery.sender.kind === "user" &&
++      origin.delivery.status === "completed" &&
++      !origin.channelId &&
++      (this.#messageById(origin.delivery.messageId)?.taskId ?? null) === (reply.taskId ?? null)
++      ? origin
++      : null;
 +  }
 +
 +  #userRequestOf(agentId: string, requestId: string): DeliveryContext | null {
@@ -66,7 +239,7 @@ index 7dffa7fa4b..b641bd1472 100644
        if (!turnId) return null;
        const started = this.#deliveriesFor(agentId).filter(
          (delivery) =>
-@@ -3002,9 +3016,11 @@ export class MailboxStore {
+@@ -3002,9 +3101,11 @@ export class MailboxStore {
          const context = this.#context(fromUser);
          return context.channelId === undefined ? context : null;
        }
@@ -80,3 +253,139 @@ index 7dffa7fa4b..b641bd1472 100644
      }
      return null;
    }
+@@ -3062,6 +3163,11 @@ export class MailboxStore {
+     return this.#messageById(messageId)?.requesterIds ?? [];
+   }
+ 
++  // A linked clarification asks for an answer. Only an actual answer fulfils a delegation.
++  hasResultFrom(agentId: string, messageId: string): boolean {
++    return this.#answeredKeys().has(`${messageId}:${agentId}`);
++  }
++
+   hasReplyFrom(agentId: string, messageId: string): boolean {
+     this.#keptAgentReplyKeys = extendKeptIndex(
+       this.#keptAgentReplyKeys,
+@@ -3098,7 +3204,7 @@ export class MailboxStore {
+       this.#state.messages
+         .filter(
+           (message) =>
+-            message.sender.kind === "agent" &&
++            isAnswer(message) &&
+             message.sender.agentId === delivery.recipientAgentId &&
+             message.replyToMessageId === delivery.messageId,
+         )
+@@ -3153,6 +3259,33 @@ export class MailboxStore {
+     );
+   }
+ 
++  // A consumed partial result left the owner waiting. If a result is still in flight,
++  // its own completion will run the check. Never revive a cancelled or superseded request.
++  #stopReportOriginId(request: StoredMessage, taskOpen: (taskId: string) => boolean): string | null {
++    if (request.sender.kind !== "agent" || request.channelId || request.expectsReply === false) return null;
++    const owner = request.sender.agentId;
++    const lane = request.senderTaskId ?? null;
++    if (lane && !taskOpen(lane)) return null;
++    const origin = this.#userRequestOf(owner, request.id)?.delivery;
++    if (!origin || origin.status !== "completed" || this.awaitsReplyForUserRequest(owner, lane, origin.id)) return null;
++    const deliveries = this.#deliveriesFor(owner);
++    const messages = this.#messagesById();
++    let consumed = false;
++    for (let i = deliveries.length - 1; i >= 0; i--) {
++      const item = deliveries[i];
++      if (!item) continue;
++      if (item.id === origin.id) return consumed ? origin.id : null;
++      const message = messages.get(item.messageId);
++      if (!message || (message.taskId ?? null) !== lane) continue;
++      if (message.sender.kind === "user") return null;
++      if (!isAnswer(message) || this.#userRequestOf(owner, message.replyToMessageId)?.delivery.id !== origin.id)
++        continue;
++      if (item.status !== "completed") return null;
++      consumed = true;
++    }
++    return null;
++  }
++
+   answerFailedRequest = Effect.fn("MailboxStore.answerFailedRequest")(function* (
+     this: MailboxStore,
+     deliveryId: string,
+@@ -3165,8 +3298,14 @@ export class MailboxStore {
+     const delivery = this.#deliveryById(deliveryId);
+     const request = delivery && this.#messageById(delivery.messageId);
+     const steered = delivery?.status === "interrupted" && this.steeredIntoOtherWork(deliveryId);
++    const lastStopped =
++      delivery?.status === "interrupted" &&
++      !steered &&
++      !recovered &&
++      request &&
++      this.#stopReportOriginId(request, taskOpen);
+     const outcome =
+-      delivery?.status === "failed" || (delivery?.status === "interrupted" && (steered || recovered))
++      delivery?.status === "failed" || (delivery?.status === "interrupted" && (steered || recovered || lastStopped))
+         ? delivery.status
+         : null;
+     if (!delivery || !outcome || request?.sender.kind !== "agent" || request.channelId) return null;
+@@ -3179,7 +3318,7 @@ export class MailboxStore {
+       !originAgentId ||
+       originAgentId === teammateId ||
+       request.expectsReply === false ||
+-      this.hasReplyFrom(teammateId, request.id)
++      this.hasResultFrom(teammateId, request.id)
+     )
+       return null;
+     const answerTaskId = this.answerTaskId(teammateId, request.id, [requesterId]);
+@@ -3190,30 +3329,34 @@ export class MailboxStore {
+       sender: { kind: "agent", agentId: teammateId },
+       ...(request.requesterIds ? { requesterIds: request.requesterIds } : {}),
+       recipientAgentIds: [requesterId],
+-      text: [
+-        "Status: blocked",
+-        workEvidence
+-          ? `Result: OpenBot note, not written by this teammate: the teammate's turn failed after it did work, before the teammate sent a result. Part of the work can be done. ${reason}`
+-          : outcome === "failed"
+-            ? `Result: OpenBot note, not written by this teammate: the request failed before the teammate answered. ${reason}`
+-            : steered
+-              ? "Result: OpenBot note, not written by this teammate: the request went into a running turn of the teammate, and that turn ended before the teammate answered."
+-              : "Result: OpenBot note, not written by this teammate: the teammate's turn stopped when OpenBot or its provider restarted, before the teammate answered. Part of the work can be done.",
+-        `Evidence: ${workEvidence ? workEvidence.lines.join(" ") : "none"}`,
+-        workEvidence
+-          ? `Unblock: ${workEvidence.unblock}`
+-          : outcome === "failed" && temporary
+-            ? "Unblock: The failure can be temporary. Send the request again one time if you still need the result. If it fails again, tell the user."
+-            : outcome === "failed"
+-              ? "Unblock: The user must fix the cause, then ask for the request again."
+-              : steered
+-                ? "Unblock: Send the request again if you still need the result."
+-                : "Unblock: Check what the teammate already did, then send the request again if you still need the result.",
+-      ].join("\n"),
++      text: lastStopped
++        ? "Status: blocked\nResult: OpenBot stopped this assignment before a final result arrived.\nEvidence: none\nUnblock: Reconcile the remaining evidence once. Respect any cancellation. Do not restart the stopped work."
++        : [
++            "Status: blocked",
++            workEvidence
++              ? `Result: OpenBot note, not written by this teammate: the teammate's turn failed after it did work, before the teammate sent a result. Part of the work can be done. ${reason}`
++              : outcome === "failed"
++                ? `Result: OpenBot note, not written by this teammate: the request failed before the teammate answered. ${reason}`
++                : steered
++                  ? "Result: OpenBot note, not written by this teammate: the request went into a running turn of the teammate, and that turn ended before the teammate answered."
++                  : "Result: OpenBot note, not written by this teammate: the teammate's turn stopped when OpenBot or its provider restarted, before the teammate answered. Part of the work can be done.",
++            `Evidence: ${workEvidence ? workEvidence.lines.join(" ") : "none"}`,
++            workEvidence
++              ? `Unblock: ${workEvidence.unblock}`
++              : outcome === "failed" && temporary
++                ? "Unblock: The failure can be temporary. Send the request again one time if you still need the result. If it fails again, tell the user."
++                : outcome === "failed"
++                  ? "Unblock: The user must fix the cause, then ask for the request again."
++                  : steered
++                    ? "Unblock: Send the request again if you still need the result."
++                    : "Unblock: Check what the teammate already did, then send the request again if you still need the result.",
++          ].join("\n"),
+       replyToMessageId: request.id,
+       ...(taskId ? { taskId } : {}),
+       expectsReply: false,
+-      idempotencyKey: `${FAILED_REQUEST_KEY_PREFIX}${deliveryId}`,
++      idempotencyKey: lastStopped
++        ? `${STOP_REPORT_KEY_PREFIX}${deliveryId}.${lastStopped}`
++        : `${FAILED_REQUEST_KEY_PREFIX}${deliveryId}`,
+     });
+     return requesterId;
+   }, Effect.uninterruptible).bind(this);

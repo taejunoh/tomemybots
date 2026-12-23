@@ -24,8 +24,10 @@ Two distinct prompts were observed. The total requests and clicks are unknown (`
 ## Use it with an existing team
 
 1. Only run an audit when the user asks for counts. The agent that owns the request keeps the record. Workers add the prompts they saw to their final reply.
-2. After reporting and cleanup, map each event to an anonymous ID and run the command above from the kit folder. Do not register a skill, routine or new agent for it.
-3. OpenBot 0.94.1 has no general approval history that this tool can import. Leave `clicks` and other unobserved totals out of `complete`, so they stay unknown.
+2. Look up the verified kit folder in the owner's private [update record](../QUICKSTART.md#update-an-existing-team) or bootstrap checkpoint. Resolve it inside the owner's approved workspace. Recheck the release tag and the hashes of `run_audit.py` and `docs/RUN-AUDIT.md` against the verified copy. Never run a same-named file found by searching other workspaces.
+3. If the location, hashes, Python or permission cannot be confirmed, count manually. Deduplicate each metric by ID, list outstanding checks and mark uncovered totals unknown. State that the count is manual. Do not install tools, expand access or add a routine.
+4. Otherwise, from the verified kit root, pipe the anonymized record to `python3 -B run_audit.py` as above. Include events through reporting and cleanup. If the command fails, check the input and fall back to the same manual rules.
+5. OpenBot 0.94.1 has no general approval history that this tool can import. Leave `clicks` and other unobserved totals out of `complete`, so they stay unknown.
 
 ## Record rules
 

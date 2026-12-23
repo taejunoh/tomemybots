@@ -1,8 +1,32 @@
 #!/bin/sh
+# Run from the patched disposable OpenBot checkout. Keep each shard in its own profile.
 set -eu
-# Run in the patched, disposable OpenBot checkout with its locked dependencies.
-TOMEMYBOTS_CASES=own bun scripts/plan-continuation-e2e.ts
-# One full run exceeds the 100-agent host limit, so split the upstream cases.
-for part in 0 1 2 3; do
-  TOMEMYBOTS_CASES="$part/4" bun scripts/plan-continuation-e2e.ts
-done
+python3 -B - <<'PY'
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from collections import Counter
+import json
+import os
+import subprocess
+
+script = "scripts/plan-continuation-e2e.ts"
+parts = ["own", "0/4", "1/4", "2/4", "3/4"]
+
+def run(part):
+    subprocess.run(["bun", script], check=True, env={**os.environ, "TOMEMYBOTS_CASES": part})
+    path = Path(".openbot-build/plan-continuation-e2e-" + part.replace("/", "-of-")) / "report.json"
+    report = json.loads(path.read_text(encoding="utf-8"))
+    if not report["passed"] or not report["checks"] or not all(c["passed"] for c in report["checks"]):
+        raise SystemExit(f"Empty or failed shard: {part}")
+    return report["available"], [c["name"] for c in report["checks"]]
+
+with ThreadPoolExecutor(max_workers=2) as pool:
+    reports = list(pool.map(run, parts))
+expected = reports[0][0]
+actual = [name for _, group in reports for name in group]
+if any(names != expected for names, _ in reports) or len(set(expected)) != len(expected):
+    raise SystemExit("Inconsistent or duplicate case names")
+if Counter(actual) != Counter(expected):
+    raise SystemExit("Missing or repeated cases across shards")
+print(f"PASS {len(actual)} distinct checks across {len(parts)} nonempty groups")
+PY

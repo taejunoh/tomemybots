@@ -1,9 +1,25 @@
+import json
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
 from run_audit import summarize, unique_fields
 
 
 class AuditTests(unittest.TestCase):
+    def test_documented_input_from_verified_kit(self):
+        root = Path(__file__).resolve().parent
+        guide = (root / "docs" / "RUN-AUDIT.md").read_text(encoding="utf-8")
+        record = guide.split("python3 -B run_audit.py <<'JSON'\n", 1)[1].split("\nJSON", 1)[0]
+        output = subprocess.run([sys.executable, "-B", "run_audit.py"], cwd=root,
+                                input=record, text=True, capture_output=True, check=True)
+        report = json.loads(output.stdout)
+        self.assertEqual(report["counts"]["requests"], {"observed": 2, "total": None})
+        self.assertIsNone(report["counts"]["clicks"]["total"])
+        self.assertEqual(report["counts"]["resumes"]["total"], 0)
+        self.assertEqual(report["outstanding"], ["independent-test"])
+
     def test_worker_done_with_late_prompts_and_open_qa(self):
         result = summarize(dict(required=["fix", "load"], accepted=["fix"],
                                 worker_done=["w1"], observed=dict(
