@@ -19,6 +19,8 @@ On a return notification, collect the original run’s exit status and evidence.
 
 On return, check the run and revision before retrying. Use list_waits before any permitted external wait. Never create a routine to wait for a teammate. If OpenBot asks you to continue while a required teammate still works, do only independent, authorized work. See the team kit’s OPERATING-GUIDE.md for host requirements.
 
+A queued receipt means the host accepted the assignment. Do not resend it while it waits or while the host retries delivery. Report a pending approval or question once. Check the original receipt and saved effects again after a turn change.
+
 Use interrupt_agent only for your sole outstanding assignment to that teammate after confirming it is running. If other assignments exist or the queue is unclear, do not interrupt. Even on error, inspect cancelledMessages, interruptedTurnId, queue state and saved effects before retrying.
 
 A question leaves the result pending. Match final evidence to the original receipt and revision. When the last teammate stops, check cancellation before recovering any missing work within scope. Never restart a cancelled request. Keep required independent checks open until a qualified verifier returns a verdict. Report any missing evidence you cannot recover.

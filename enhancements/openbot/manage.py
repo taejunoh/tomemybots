@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
-PIN = "6d70e888edf0856c87deb914bf1db5b4f2a4406f"
+PIN = "129f5e0d544aeb2ff89c1484bc9072a972f1313a"
 
 
 def require(ok, message):
@@ -25,7 +25,7 @@ def main():
         return subprocess.check_output(["git", *options], cwd=source).decode().strip()
 
     require(Path(git("rev-parse", "--show-toplevel")).resolve() == source, "Specify the checkout root.")
-    require(git("rev-parse", "HEAD") == PIN, "Expected OpenBot 0.94.1 at " + PIN)
+    require(git("rev-parse", "HEAD") == PIN, "Expected OpenBot 0.96.5 at " + PIN)
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
     patches = []
     for name, digest in manifest["patches"].items():

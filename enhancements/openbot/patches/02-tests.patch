@@ -1,40 +1,37 @@
 diff --git a/scripts/plan-continuation-e2e.ts b/scripts/plan-continuation-e2e.ts
-index d3e9c80f54..1a3cc2fb71 100644
+index 3d17e6eb9b..9ad6651439 100644
 --- a/scripts/plan-continuation-e2e.ts
 +++ b/scripts/plan-continuation-e2e.ts
-@@ -24,7 +24,22 @@ import { deliverSnapshot } from "../src/backend/browser-snapshot-delivery";
- import type { VaultItems } from "../src/backend/vault-items";
+@@ -31,10 +31,16 @@ import type { VaultItems } from "../src/backend/vault-items";
  import { completeLines } from "./complete-lines";
  
--const OUT = resolve(import.meta.dirname, "../.openbot-build/plan-continuation-e2e");
-+// TOMEMYBOTS_CASES: "own" runs the ToMeMyBots cases, "i/n" runs one shard of the upstream cases, which
-+// exceed the agent limit of one host when run whole. Unset runs everything.
-+const CASES = process.env.TOMEMYBOTS_CASES;
-+const shard = /^(0|[1-9]\d*)\/([1-9]\d*)$/.exec(CASES ?? "");
-+const part = Number(shard?.[1]);
-+const total = Number(shard?.[2]);
-+assert.ok(
-+  CASES === undefined ||
-+    CASES === "own" ||
-+    (shard && Number.isSafeInteger(part) && Number.isSafeInteger(total) && part < total),
-+  `Invalid TOMEMYBOTS_CASES: ${CASES}`,
-+);
-+const OUT = resolve(
-+  import.meta.dirname,
-+  `../.openbot-build/plan-continuation-e2e${CASES ? `-${CASES.replace("/", "-of-")}` : ""}`,
-+);
+ const OUT = resolve(import.meta.dirname, "../.openbot-build/plan-continuation-e2e");
+-const shardOption = process.argv.find((arg) => arg.startsWith("--shard="))?.slice("--shard=".length);
+-const [shard = 1, shards = 1] = (shardOption ?? "1/1").split("/").map(Number);
+-assert.ok(shard >= 1 && shard <= shards, "Pass --shard=<number>/<total>, such as --shard=1/3.");
+-const reportFile = join(OUT, shards > 1 ? `report-${shard}.json` : "report.json");
++// Use the native one-based selector for upstream tests. Never silently accept the old selector.
++assert.equal(process.env.TOMEMYBOTS_CASES, undefined, "Use --team-only or --shard=i/n");
++const teamOnly = process.argv.includes("--team-only");
++const selections = process.argv.filter((arg) => arg.startsWith("--shard"));
++assert.ok(selections.length <= 1 && !(teamOnly && selections.length), "Conflicting test selections");
++const selection = selections[0] ?? "--shard=1/1";
++assert.match(selection, /^--shard=[1-9]\d*\/[1-9]\d*$/);
++const [shard = 1, shards = 1] = selection.slice(8).split("/").map(Number);
++assert.ok(Number.isSafeInteger(shard) && Number.isSafeInteger(shards) && shard <= shards, "Invalid shard");
++const reportFile = join(OUT, teamOnly ? "team.json" : shards > 1 ? `report-${shard}.json` : "report.json");
+ let checkNumber = 0;
  const root = await mkdtemp(join(tmpdir(), "openbot-plan-continuation-"));
  const userData = join(root, "user-data");
- const home = join(root, "home");
-@@ -62,6 +77,7 @@ interface FakeTurn {
-   noAnswer?: boolean;
-   cutOff?: string;
-   dropsBeforeOutput?: boolean;
+@@ -92,6 +98,7 @@ interface FakeTurn {
+   exits?: boolean;
+   refusesStart?: boolean;
+   attaches?: string[];
 +  usageLimit?: boolean;
    delayMs?: number;
    holdUntil?: string;
-   background?: string;
-@@ -102,6 +118,8 @@ const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", f
+   streams?: string[];
+@@ -159,6 +166,8 @@ const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", f
  let buffer = "";
  let threads = 0;
  let turns = 0;
@@ -43,10 +40,10 @@ index d3e9c80f54..1a3cc2fb71 100644
  const waiting = new Map();
  const timers = new Map();
  const scripts = new Map();
-@@ -137,6 +155,13 @@ const finish = (turn) => {
-     write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item: step } });
-   });
-   const item = { type: "agentMessage", id: "message-" + turn.turnId, text: turn.script.answer || "Done.", phase: "final_answer" };
+@@ -211,6 +220,13 @@ const finish = (turn) => {
+     write({ method: "item/agentMessage/delta", params: { threadId: turn.threadId, turnId: turn.turnId, itemId: item.id, delta: "First part" } });
+     return setTimeout(() => process.exit(1), 300);
+   }
 +  if (turn.script.usageLimit) {
 +    limitResetsAt = Math.floor(Date.now() / 1000) + 2;
 +    limited.add(turn.threadId);
@@ -55,17 +52,9 @@ index d3e9c80f54..1a3cc2fb71 100644
 +    return write({ method: "turn/completed", params: { threadId: turn.threadId, turn: { id: turn.turnId, status: "failed", error } } });
 +  }
    if (turn.script.cutOff) {
-     if (!turn.script.dropsBeforeOutput) write({ method: "item/agentMessage/delta", params: { threadId: turn.threadId, turnId: turn.turnId, itemId: item.id, delta: "First part" } });
-     write({ method: "error", params: { threadId: turn.threadId, turnId: turn.turnId, willRetry: false, error: { message: turn.script.cutOff, codexErrorInfo: "other" } } });
-@@ -171,14 +196,14 @@ const callNext = (turn) => {
-   }
-   const id = "tool-" + turn.turnId + "-" + turn.calls.length;
-   waiting.set(id, turn);
--  write({ id, method: "item/tool/call", params: { threadId: turn.threadId, turnId: turn.turnId, callId: "call-" + id, namespace: call.namespace || "openbot", tool: call.tool, arguments: call.arguments } });
-+  write({ id, method: "item/tool/call", params: { threadId: turn.threadId, turnId: turn.turnId, callId: "call-" + id, namespace: call.namespace || "openbot", tool: call.tool, arguments: call.arguments.replyToMessageId === "@REQ" ? { ...call.arguments, replyToMessageId: /Message ID: ([0-9a-f-]{36})/.exec(turn.text)[1] } : call.arguments } });
- };
- const answer = (message) => {
-   const params = message.params || {};
+     if (turn.script.compacts) {
+       write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item } });
+@@ -289,7 +305,7 @@ const answer = (message) => {
    switch (message.method) {
      case "initialize": return write({ id: message.id, result: {} });
      case "account/read": return write({ id: message.id, result: { account: { type: "chatgpt", email: "codex@example.com" } } });
@@ -74,24 +63,16 @@ index d3e9c80f54..1a3cc2fb71 100644
      case "model/list": return write({ id: message.id, result: { data: [{ model: "gpt-6-luna", displayName: "GPT-6 Luna" }] } });
      case "plugin/list": return write({ id: message.id, result: { marketplaces: [] } });
      case "config/read": return write({ id: message.id, result: config });
-@@ -212,13 +237,14 @@ const answer = (message) => {
+@@ -325,7 +341,7 @@ const answer = (message) => {
          return delayMs ? timers.set(turnId, setTimeout(() => finish(checked), delayMs)) : finish(checked);
        }
        const note = text.includes(NOTE);
 -      if (!note) {
-+      // A turn resumed after a usage limit gets the same message and runs the rest of its script.
 +      if (!note && !limited.delete(params.threadId)) {
          const named = /<<PLAN([\\s\\S]*?)PLAN>>/.exec(text.split("--- current message ---").at(-1).split("--- collaborator message ---").at(-1));
          scripts.set(params.threadId, named ? JSON.parse(named[1]) : []);
        }
-       const script = (scripts.get(params.threadId) || []).shift() || { steps: [] };
-       log({ method: "turn", threadId: params.threadId, turnId, note, text });
--      const turn = { threadId: params.threadId, turnId, script, calls: [...(script.calls || [])] };
-+      const turn = { text, threadId: params.threadId, turnId, script, calls: [...(script.calls || [])] };
-       return callNext(turn);
-     }
-     case "turn/interrupt": {
-@@ -255,12 +281,14 @@ process.stdin.on("data", (chunk) => {
+@@ -383,12 +399,14 @@ process.stdin.on("data", (chunk) => {
  
  const report: {
    checks: { name: string; passed: boolean; detail?: unknown }[];
@@ -106,21 +87,17 @@ index d3e9c80f54..1a3cc2fb71 100644
    notChecked: ["a message sent in the short gap before a continuation starts (check 7 covers the same rule)"],
    passed: false,
  };
-@@ -331,7 +359,13 @@ function loggedChecks(): { text: string }[] {
-     .filter((entry) => entry.method === "check");
+@@ -464,7 +482,8 @@ function earlierStepsOf(checkText: string): string {
  }
  
-+let upstreamCases = 0;
-+
  async function check(name: string, run: () => Promise<unknown>) {
+-  if (checkNumber++ % shards !== shard - 1) return;
 +  report.available.push(name);
-+  const own = name.startsWith("ToMeMyBots");
-+  if (CASES === "own" && !own) return;
-+  if (shard && (own || upstreamCases++ % total !== part)) return;
++  if (name.startsWith("ToMeMyBots:") !== teamOnly || checkNumber++ % shards !== shard - 1) return;
    const detail = await run();
    report.checks.push({ name, passed: true, detail });
  }
-@@ -456,6 +490,335 @@ const subagentStatus = (agentId: string, title: string, threadId?: string) =>
+@@ -602,6 +621,352 @@ const subagentStatus = (agentId: string, title: string, threadId?: string) =>
  try {
    await runCauseEffect(current.service.initialize());
  
@@ -300,7 +277,7 @@ index d3e9c80f54..1a3cc2fb71 100644
 +      arguments: {
 +        recipientAgentIds: [t.lead],
 +        expectsReply: true,
-+        replyToMessageId: "@REQ",
++        replyToMessageId: "$REQUEST",
 +        text: answers("Confirm-Q"),
 +      },
 +    };
@@ -325,7 +302,7 @@ index d3e9c80f54..1a3cc2fb71 100644
 +    assert.deepEqual([t.checks(), t.continues()], [2, 1]);
 +  });
 +
-+  await check("ToMeMyBots: only identical pending assignments collapse", async () => {
++  await check("ToMeMyBots: identical same-turn sends reuse the native receipt", async () => {
 +    const t = await team("Repeat", 1);
 +    const task = ask(t.a, held("repeat-a"));
 +    const jobs = () => current.service.listQueue(t.a).deliveries.filter((d) => d.text.includes("Result-repeat-a"));
@@ -341,6 +318,23 @@ index d3e9c80f54..1a3cc2fb71 100644
 +    assert.equal(jobs().length, 4);
 +  });
 +
++  await check("ToMeMyBots: reading a sibling reply cannot replay an active assignment", async () => {
++    const t = await team("Replay", 2);
++    const task = ask(t.b, held("replay-b"));
++    const jobs = () => current.service.listQueue(t.b).deliveries.filter((d) => d.text.includes("Result-replay-b"));
++    await request(t.lead, "Review both.", [
++      ask(t.a, held("replay-a", { calls: [task, ask(t.b, "Revision 2 " + task.arguments.text)] })),
++      task,
++    ]);
++    await open("replay-a");
++    await reply(t.lead, "Result-replay-a");
++    assert.equal(jobs().length, 2);
++    assert.equal(jobs().filter((d) => d.text.includes("Revision 2")).length, 1);
++    await open("replay-b");
++    await quiet(t.lead, t.a, t.b);
++    assert.equal(new Set(jobs().map((d) => d.turnId)).size, 2);
++  });
++
 +  await check("ToMeMyBots: a last reply sent from a turn that stays open is still checked", async () => {
 +    const t = await team("Open", 2);
 +    const back = {
@@ -348,7 +342,7 @@ index d3e9c80f54..1a3cc2fb71 100644
 +      arguments: {
 +        recipientAgentIds: [t.lead],
 +        expectsReply: false,
-+        replyToMessageId: "@REQ",
++        replyToMessageId: "$REQUEST",
 +        text: answers("Result-open-b"),
 +      },
 +    };
@@ -456,27 +450,8 @@ index d3e9c80f54..1a3cc2fb71 100644
    await check("a turn with open steps continues once, then the request completes", async () => {
      const agent = await createAgent("Finisher");
      const mark = loggedTurns().length;
-@@ -2240,9 +2603,16 @@ try {
-       const start = loggedTurns().length;
-       const id = await send(agent.id, `Is this already the rule? ${plan({ steps: [], answer })}`);
-       assert.equal(await settled(id), "completed");
--      assert.equal(turnsSince(start).length, 1, answer);
-+      // The prior case may still emit a task report or a memory review in a different thread.
-+      const turns = turnsSince(start);
-+      const requests = turns.filter((turn) => turn.text.includes("Is this already the rule? <<PLAN"));
-+      assert.equal(requests.length, 1, answer);
-+      assert.equal(turns.filter((turn) => turn.threadId === requests[0]?.threadId).length, 1, answer);
-     }
--    assert.equal(loggedChecks().length - checks, answers.length);
-+    const ruleChecks = loggedChecks()
-+      .slice(checks)
-+      .filter((entry) => entry.text.includes("Is this already the rule?"));
-+    assert.equal(ruleChecks.length, answers.length);
-     assert.equal(continuationLines(agent.id).length, 0);
-     assert.equal(stopLines(agent.id).length, 0);
-     await runCauseEffect(current.service.deleteAgent(agent.id));
-@@ -3641,6 +4011,7 @@ try {
-     return { checks: ran.length, laterChecks: later.length };
+@@ -7963,6 +8328,7 @@ try {
+     return { turns: turnsSince(mark).length };
    });
  
 +  assert.ok(report.checks.length > 0, "Empty test selection");

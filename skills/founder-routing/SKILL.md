@@ -19,6 +19,8 @@ Before delegating, check for an active assignment or usable result for the same 
 
 When available, use send_message with expectsReply=true once per required assignment. Track the receipt and all required replies. Resume the existing assignment without resending it. Before giving a teammate an unrelated project, confirm its earlier work is finished and saved, then start a new chat for it if the host allows. See the team kit’s OPERATING-GUIDE.md for host requirements.
 
+A queued receipt means the host accepted the assignment. Do not resend it while it waits or while the host retries delivery. Report a pending approval or question once. Check the original receipt and saved effects again after a turn change.
+
 Use interrupt_agent only for your sole outstanding assignment to that teammate after confirming it is running. If other assignments exist or the queue is unclear, do not interrupt. Even on error, inspect cancelledMessages, interruptedTurnId, queue state and saved effects before retrying.
 
 A question leaves the result pending. Match final evidence to the original receipt and revision. When the last teammate stops, check cancellation before recovering any missing work within scope. Never restart a cancelled request. Keep required independent checks open until a qualified verifier returns a verdict. Report any missing evidence you cannot recover.

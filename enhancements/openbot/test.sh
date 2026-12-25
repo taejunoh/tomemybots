@@ -6,15 +6,15 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from collections import Counter
 import json
-import os
 import subprocess
 
 script = "scripts/plan-continuation-e2e.ts"
-parts = ["own", "0/4", "1/4", "2/4", "3/4"]
+parts = ["team", *range(1, 9)]
 
 def run(part):
-    subprocess.run(["bun", script], check=True, env={**os.environ, "TOMEMYBOTS_CASES": part})
-    path = Path(".openbot-build/plan-continuation-e2e-" + part.replace("/", "-of-")) / "report.json"
+    args = ["--team-only"] if part == "team" else [f"--shard={part}/8"]
+    path = Path(".openbot-build/plan-continuation-e2e") / ("team.json" if part == "team" else f"report-{part}.json")
+    subprocess.run(["bun", script, *args], check=True)
     report = json.loads(path.read_text(encoding="utf-8"))
     if not report["passed"] or not report["checks"] or not all(c["passed"] for c in report["checks"]):
         raise SystemExit(f"Empty or failed shard: {part}")

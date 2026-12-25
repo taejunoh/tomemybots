@@ -1,17 +1,30 @@
 # ToMeMyBots release notes
 
-## ToMeMyBots v0.4.3 — Safer handoffs and recovery
+## ToMeMyBots v0.4.4 — OpenBot 0.96.5 handoffs
 
-- Before replacing work, check for other assignments to the same teammate. One interrupt can cancel several queued messages. [Inspect the queue and saved effects](OPERATING-GUIDE.md#replace-work-safely) even when the tool reports an error.
-- Keep clarification questions open until final evidence arrives. Reconcile missing checks after a teammate stops. Respect user cancellations.
-- Save a verified location for the [offline audit](docs/RUN-AUDIT.md#use-it-with-an-existing-team). Existing teams can count manually if the kit is unavailable.
-- The [maintainer patch](enhancements/openbot/README.md) targets outstanding replies, the last teammate stopping and repeated sends during an active handoff. The regression checks address unrelated turns and invalid test selections. These source changes require a compatible OpenBot build. The team update leaves the official app unchanged.
+- Keep a queued assignment pending. Report a missing approval or answer once. Check the original receipt before sending work again in another turn.
+- OpenBot 0.96.5 can reuse a receipt for identical sends in one turn. Keep the destination's own protection for external writes.
+- The source patch defers premature checks when required replies are pending and no plan steps remain. It preserves linked questions, reports the last interrupted assignment and guards against resending active work while processing a sibling reply. Native same-turn handling stays in place.
+- The [maintainer workflow](enhancements/openbot/README.md) targets the [OpenBot 0.96.5 release commit](https://github.com/openbot-hub/openbot/tree/129f5e0d544aeb2ff89c1484bc9072a972f1313a). Use a clean checkout. Installing the team kit leaves the official app unchanged.
 
 ### Upgrade an existing team
 
-[Update in place](QUICKSTART.md#update-an-existing-team). From v0.4.2, compare the operating guide, Founder Interface and Engineering Lead instructions, and the founder-routing and engineering-delivery skills with your local edits. Preserve agent identities, settings and ongoing work. Keep the existing approval requirements.
+[Update in place](QUICKSTART.md#update-an-existing-team). From v0.4.3, compare the operating guide, founder-routing and engineering-delivery with your local edits. Keep existing agents, approvals, channels, permissions and work in progress.
 
-Download `tomemybots-0.4.3.zip` and `tomemybots-0.4.3.zip.sha256`. [Verify the full archive](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). Review [separate runtime terms](enhancements/openbot/LICENSING.md) before using the source patch.
+Download `tomemybots-0.4.4.zip` and `tomemybots-0.4.4.zip.sha256`. [Verify the full archive](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). Review [separate runtime terms](enhancements/openbot/LICENSING.md) before using the source patch.
+
+## Historical release · ToMeMyBots v0.4.3 — Safer handoffs and recovery
+
+- Before replacing work, check for other assignments to the same teammate. One interrupt can cancel several queued messages. [Inspect the queue and saved effects](https://github.com/taejunoh/tomemybots/blob/v0.4.3/OPERATING-GUIDE.md#replace-work-safely) even when the tool reports an error.
+- Keep clarification questions open until final evidence arrives. Reconcile missing checks after a teammate stops. Respect user cancellations.
+- Save a verified location for the [offline audit](https://github.com/taejunoh/tomemybots/blob/v0.4.3/docs/RUN-AUDIT.md#use-it-with-an-existing-team). Existing teams can count manually if the kit is unavailable.
+- The [maintainer patch](https://github.com/taejunoh/tomemybots/blob/v0.4.3/enhancements/openbot/README.md) targets outstanding replies, the last teammate stopping and repeated sends during an active handoff. The regression checks address unrelated turns and invalid test selections. These source changes require a compatible OpenBot build. The team update leaves the official app unchanged.
+
+### Upgrading to v0.4.3
+
+[Update in place](https://github.com/taejunoh/tomemybots/blob/v0.4.3/QUICKSTART.md#update-an-existing-team). From v0.4.2, compare the operating guide, Founder Interface and Engineering Lead instructions, and the founder-routing and engineering-delivery skills with your local edits. Preserve agent identities, settings and ongoing work. Keep the existing approval requirements.
+
+Download `tomemybots-0.4.3.zip` and `tomemybots-0.4.3.zip.sha256`. [Verify the full archive](https://github.com/taejunoh/tomemybots/blob/v0.4.3/QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). Review [separate runtime terms](https://github.com/taejunoh/tomemybots/blob/v0.4.3/enhancements/openbot/LICENSING.md) before using the source patch.
 
 ## Historical release · ToMeMyBots v0.4.2 — A smaller runtime patch for OpenBot 0.94.1
 
