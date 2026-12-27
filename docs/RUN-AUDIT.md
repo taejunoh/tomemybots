@@ -35,3 +35,59 @@ Two distinct prompts were observed. The total requests and clicks are unknown (`
 - Use stable anonymous IDs of 1–64 ASCII letters, digits, underscores or hyphens. Map the same event to the same ID across the team. Omit ambiguous duplicates and leave coverage incomplete. Keep names, paths, commands and tokens out of the record.
 - Record platform prompts under `requests`, including denied and pending prompts, reporting and cleanup. Record confirmed human approval-button actions under `clicks`, scope choices under `decisions`, user restarts under `resumes`, stops under `interruptions` and repeated attempts under `retries`. Deduplication is per metric.
 - Mark a metric `complete` only with explicit observations covering the full team through reporting and cleanup. Use an explicit empty list for confirmed absence. Reconcile any later events before sharing totals. No extra agent or scheduled collection is required.
+
+## Replay an ordered request
+
+Use `events` instead of `observed` and `accepted` when the order of actions matters. The original summary format remains available. Supply only events for the same request, project and revision, oldest first. Start a new record for a changed candidate or a separate request. Include relevant steps from all required workers. A truncated trace can only describe its visible steps.
+
+```sh
+python3 -B run_audit.py <<'JSON'
+{
+  "required": ["qa"],
+  "events": [
+    {"id": "a", "type": "approval", "ref": "local-test"},
+    {"id": "c", "type": "click", "ref": "a"},
+    {"id": "g", "type": "grant", "ref": "a"},
+    {"id": "one", "type": "delegate"},
+    {"id": "two", "type": "delegate", "ref": "one"},
+    {"id": "ask", "type": "question", "ref": "one"},
+    {"id": "update", "type": "followup", "ref": "one"},
+    {"id": "r2", "type": "reply", "ref": "two"},
+    {"id": "r1", "type": "reply", "ref": "one"},
+    {"id": "resume1", "type": "auto_resume"},
+    {"id": "pass", "type": "accept", "ref": "qa"},
+    {"id": "done", "type": "finish"}
+  ],
+  "complete": ["requests", "resumes", "auto_completions"]
+}
+JSON
+```
+
+Expected state is `completed`. The trace records one platform request, zero manual resumes and one completion after automatic resumption. The click count is one observed, total unknown. In this format, list a metric in `complete` only if its entire observation window is covered, including a verified absence. A missing event alone never establishes zero.
+
+| Event type | Required reference and effect |
+|---|---|
+| `approval` | Set `ref` to an anonymous authority scope. Reuse only for the same action, target, period, permissions and cost. Later prompts in that scope count as `repeat_approvals`. Even a required platform prompt can repeat. |
+| `click`, `grant`, `deny` | Reference an open approval event ID. A confirmed click and the resulting authorization are separate observations. Only a grant for that scope clears a denial. |
+| `decision` | No reference. Records a user scope decision separately. |
+| `delegate` | Use the required assignment receipt as its ID. For a required child, reference its pending parent receipt. Omit optional workers. |
+| `question`, `followup`, `reply` | Reference the pending receipt. Only a matched final result closes it. Resolve children first. A child reply cannot close the parent's assignment. |
+| `start`, `retry` | Reference a work unit tied to the same recipient and revision. A second distinct start counts toward `duplicates`. Record a confirmed retry of started work as `retry`. |
+| `keep_working`, `stop`, `resume`, `auto_resume` | No reference. Record a displayed prompt, interruption, manual resume or automatic resume independently. A prompt never proves a click. |
+| `fail`, `cancel` | No reference. A failure can be resumed. Cancellation ends the record. |
+| `accept`, `finish` | Reference a required check for owner acceptance. Use no reference for a reported request finish. A finish before all checks, approvals and replies resolve, or during a stop, counts toward `premature_finishes`. A valid finish after an automatic resume counts toward `auto_completions` unless a stop or manual resume intervenes. |
+
+Event IDs are unique across the record. Duplicate copies of an identical event count once. Conflicting IDs and broken links are rejected. The additional coverage keys are `repeat_approvals`, `keep_working`, `auto_resumes`, `duplicates`, `premature_finishes` and `auto_completions`. Counts can overlap. Never sum them into a total of user actions.
+
+Check both pending lists even when the summary state shows one blocker. A pending approval takes precedence over a pending reply and either takes precedence over an interruption. A scope decision, a resume or a worker report cannot release an approval or supply a final reply. Reconcile the record with actual evidence before reporting. The tool never polls a live session, retries work or modifies a platform decision.
+
+## Compare a window of requests
+
+Use `python3 -B run_audit.py --window < window.json`. Supply a JSON object keyed by distinct anonymized request and revision aliases, with one complete input record per key. Merge overlapping fragments before counting. A window counts revisions, so use one final revision per request for a five-request sample. A summary without event order contributes an unknown state. Each metric reports observed events and the number of fully covered records. Its total is null unless every record has coverage. Partial counts cannot establish a reduction.
+
+```json
+{
+  "r1-v1": {"required":["qa"],"events":[{"id":"p","type":"approval","ref":"read"}]},
+  "r2-v1": {"required":["qa"],"observed":{"clicks":[]},"complete":["clicks"]}
+}
+```

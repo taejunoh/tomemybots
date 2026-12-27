@@ -1,0 +1,62 @@
+import hashlib
+from pathlib import Path
+import tempfile
+import unittest
+
+import release_check as rc
+
+ROOT = Path(__file__).resolve().parent
+TAG = "v0.4.7"
+
+
+class ReleaseCheck(unittest.TestCase):
+    def test_current_kit(self):
+        names = rc.inventory(ROOT, TAG)
+        raw = rc.build(ROOT, names)
+        self.assertEqual(raw, rc.build(ROOT, names))
+        rc.verify(ROOT, names, raw)
+        for incorrect in [names[::-1], names[:-1], names + [names[0]]]:
+            with self.assertRaises(ValueError):
+                rc.verify(ROOT, incorrect, raw)
+        with self.assertRaises(ValueError):
+            rc.verify(ROOT, names, bytes(524289))
+
+    def test_unsafe_path_or_stale_guide(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for f in ("QUICKSTART.md", "README.md", "RELEASE-NOTES.md"):
+                (root / f).write_bytes((ROOT / f).read_bytes())
+            guide = root / "QUICKSTART.md"
+            original = guide.read_text()
+            for altered in (original.replace("BOOTSTRAP.md", "../BOOTSTRAP.md"),
+                            original.replace("tomemybots-0.4.7.zip", "tomemybots-0.4.6.zip")):
+                guide.write_text(altered)
+                with self.assertRaises(ValueError):
+                    rc.inventory(root, TAG)
+
+    def test_current_release_summary(self):
+        link = f"[{TAG}](https://github.com/taejunoh/tomemybots/releases/tag/{TAG})"
+        rc.check_status("# Product\n\n## Current\n" + link + "\n## History\nv0.4.6 is a candidate", TAG)
+        for text in (link + "\nv0.4.7은 로컬 후보입니다.", link + "\nv0.4.7 is a local candidate", "old"):
+            with self.assertRaises(ValueError):
+                rc.check_status("# Product\n" + text, TAG)
+
+    def test_evidence(self):
+        commit = "a" * 40
+        assets = {"test.zip": b"blob", "test.zip.sha256": b"hash"}
+        meta = dict(tag_name=TAG, draft=False, prerelease=False, published_at="2026-01-01",
+                    assets=[dict(name=n, size=len(b), digest="sha256:" + hashlib.sha256(b).hexdigest(),
+                                 browser_download_url=f"https://github.com/taejunoh/tomemybots/releases/download/{TAG}/{n}")
+                            for n, b in assets.items()])
+        rc.published(meta, TAG, commit, commit, assets)
+        for bad in (dict(draft=True), dict(prerelease=True), dict(tag_name="old"), dict(assets=[])):
+            with self.assertRaises(ValueError):
+                rc.published(meta | bad, TAG, commit, commit, assets)
+        with self.assertRaises(ValueError):
+            rc.published(meta, TAG, commit, "b"*40, assets)
+        with self.assertRaises(ValueError):
+            rc.published(meta, TAG, commit, commit, assets | {"test.zip": b"bad!"})
+
+
+if __name__ == "__main__":
+    unittest.main()

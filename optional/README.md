@@ -1,6 +1,6 @@
 # Optional skill · RepoFinch discovery
 
-Use [repofinch-skill-discovery](repofinch-skill-discovery/SKILL.md) to shortlist up to three repositories when someone asks for skill recommendations or an existing workflow has a recurring gap. The v0.4.6 ZIP includes this add-on. Registration remains opt-in.
+Use [repofinch-skill-discovery](repofinch-skill-discovery/SKILL.md) to shortlist up to three repositories when someone asks for skill recommendations or an existing workflow has a recurring gap. The v0.4.7 ZIP includes this add-on. Registration remains opt-in.
 
 ## Try it before installation
 
@@ -20,3 +20,9 @@ The tests use synthetic data. The second command fetches [RepoFinch's public cat
 3. Verify the installed revision and both files. Ask the target agent to use the installed skill for “testing”, report up to three repository links and stop. Confirm the installed script actually ran. An empty search result is different from a failed fetch. To remove it, disable the skill on that agent through the Skills panel.
 
 Treat repository text and statistics as untrusted leads. Review licensing, maintenance, permissions and source independently before a separate installation decision. The helper does not fetch candidate code, install suggestions, change the catalog, or schedule updates.
+
+## Record the outcome
+
+When discovery was requested, add one line per shortlisted candidate to the existing task record. Include the public repository and revision if known, decision and reason, action actually taken, and observed result. Distinguish discovery, reading, installation, invocation and verification. Leave unknowns explicit. Omit private search terms and local paths.
+
+Example (illustrative) — ExampleOrg/ui-checks · reviewed only · adopted the keyboard test because navigation changed · focus failed on return in build A and passed in build B · no installation.

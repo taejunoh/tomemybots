@@ -34,6 +34,8 @@ For ordinary work requiring review, allow one initial pass with consolidated fin
 
 #### Before a handoff
 
+Use the [existing project record](docs/VERIFICATION.md#continue-an-existing-task) to resume at the first unmet requirement. A pending platform decision, a required reply and a failed run need different responses. Never dispatch the same work to clear a waiting state. For requested comparisons, distinguish [model evidence](docs/MODEL-AUDIT.md) from saved settings and [discovery](optional/README.md#record-the-outcome) from an applied technique.
+
 Use one project per assignment. Apply the latest user restrictions. If the user asks for private or solo work, keep the request and any summary in the direct chat. When projects overlap or sharing is unclear, continue only the safe direct work. Resolve the boundary before involving anyone else.
 
 Send only what the recipient needs. For example, the Engineering Lead could send this to QA after a cart fix.
@@ -62,7 +64,7 @@ Routines stay off by default. If the user separately authorized a one-time check
 
 In a separate long-running trial, a worker scheduled a single check on an existing run. After 32 minutes of local observation, the worker collected the result and replied to the original owner. The owner verified the evidence and closed the assignment without a manual restart. This required both the scheduled check and delivery of the reply. It does not establish recovery after a crash or sleep.
 
-In every team, check the active assignment and required replies before continuing. The [source patch](enhancements/openbot/README.md) is for maintainers and does not change the official app. The earlier trials do not prove unattended recovery for v0.4.6.
+In every team, check the active assignment and required replies before continuing. The [source patch](enhancements/openbot/README.md) is for maintainers and does not change the official app. The earlier trials do not prove unattended recovery for v0.4.7.
 
 If the last teammate stops or is removed after an earlier reply, check whether the owner received a new turn. On return, check for an overall cancellation first. If the request is still active, reconcile the missing evidence once. Preserve independent checks. Reassign only unfinished work within scope, or report the specific gap if recovery needs a new decision.
 
@@ -104,7 +106,7 @@ Use the direct conversation plus Product and Delivery as the initial architectur
 
 For existing teams, [compare and update only approved changes](QUICKSTART.md#update-an-existing-team). Skip equivalent skills. The registration steps below apply to new team setup.
 
-Keep the three core skill folders under `skills/` inside the ToMeMyBots kit in the bootstrap agent's own approved workspace. From its approved direct conversation, register each of those three folders with `openbot.create_skill`. Set `sourcePath` to the skill folder relative to the **agent workspace root**. For a nested kit, use `tomemybots-0.4.6/skills/<slug>` or the actual folder prefix. For a kit at the workspace root, use `skills/<slug>`. Pass the folder containing `SKILL.md` and use no separate copy of the skills. Record the returned skill ID and revision. Use `openbot.install_local_skill` with that ID, exact revision and target agent. Read back the installed skill in the target's Skills panel or agent configuration. If registration succeeded and installation failed, retry only the installation using the saved ID and revision. The local workflow may also enable a newly registered skill on the registering agent. Record that side effect in the proposal and readback. If a name already exists, stop and compare the contents and observed revision before reusing it. Use the Skills panel and native tagging where supported to locate the exact installed skill. Preserve the install readback and evidence of the skill being invoked and applied. A mention in a chat message alone is insufficient.
+Keep the three core skill folders under `skills/` inside the ToMeMyBots kit in the bootstrap agent's own approved workspace. From its approved direct conversation, register each of those three folders with `openbot.create_skill`. Set `sourcePath` to the skill folder relative to the **agent workspace root**. For a nested kit, use `tomemybots-0.4.7/skills/<slug>` or the actual folder prefix. For a kit at the workspace root, use `skills/<slug>`. Pass the folder containing `SKILL.md` and use no separate copy of the skills. Record the returned skill ID and revision. Use `openbot.install_local_skill` with that ID, exact revision and target agent. Read back the installed skill in the target's Skills panel or agent configuration. If registration succeeded and installation failed, retry only the installation using the saved ID and revision. The local workflow may also enable a newly registered skill on the registering agent. Record that side effect in the proposal and readback. If a name already exists, stop and compare the contents and observed revision before reusing it. Use the Skills panel and native tagging where supported to locate the exact installed skill. Preserve the install readback and evidence of the skill being invoked and applied. A mention in a chat message alone is insufficient.
 
 ### Optional discovery
 

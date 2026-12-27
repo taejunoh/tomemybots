@@ -1,6 +1,14 @@
 # ToMeMyBots release notes
 
-## ToMeMyBots v0.4.6 — Optional Design First routing
+## ToMeMyBots v0.4.7 — Offline verification
+
+- Compare [saved routes, preflight evidence and observed model calls](docs/MODEL-AUDIT.md). Missing evidence stays unknown.
+- [Replay a request](docs/RUN-AUDIT.md) to distinguish approvals, outstanding replies, interrupted work, duplicate starts and premature completion. Existing summary records still work.
+- Check [Design First policy consistency](docs/POLICY-CHECK.md) and [release assets](docs/VERIFICATION.md#check-a-release) offline.
+
+[Update an existing team](QUICKSTART.md#update-an-existing-team) without changing model defaults or host code. Verify `tomemybots-0.4.7.zip` against `tomemybots-0.4.7.zip.sha256` and the [51 files](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent) before use. There is no automatic data collection.
+
+## Historical release · ToMeMyBots v0.4.6 — Optional Design First routing
 
 - Choose [Design First](QUICKSTART.md#design-first) to propose Opus 5.6 High for Design and Frontend. Astra covers the other eight new agents. The alternate uses the same effort and requires a manual decision.
 - Keep Standard with a single eligible subscription. The original presets retain their model choices. The planner blocks Design First if either required route lacks capability, effort support or confirmed eligibility without extra spend.
