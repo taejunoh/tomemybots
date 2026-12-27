@@ -1,13 +1,25 @@
 # ToMeMyBots release notes
 
-## ToMeMyBots v0.4.4 — OpenBot 0.96.5 handoffs
+## ToMeMyBots v0.4.5 — Required replies on OpenBot 0.96.8
+
+- Preserve native queued-answer hints and nested handoffs. A delegated task can still be waiting on another teammate.
+- The optional source patch targets [OpenBot 0.96.8](https://github.com/openbot-hub/openbot/tree/e7215f207cf03d9daac9febdd1548f1caca98127). It keeps separate required replies pending, preserves linked questions and guards narrowly scoped repeats across turns. Native handoff reports keep their own identifiers.
+- The team kit leaves your installed app unchanged. It does not provide a universal guarantee against duplicate external writes or manual continuation.
+
+### Upgrade an existing team
+
+[Update in place](QUICKSTART.md#update-an-existing-team). From v0.4.4, merge the waiting guidance into your existing operating instructions. Keep assignments, local edits, current approvals and active work. No role recreation or new permissions are required. Maintainers should use a fresh pinned checkout instead of stacking patch sets.
+
+Verify `tomemybots-0.4.5.zip` against `tomemybots-0.4.5.zip.sha256` using [these steps](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). Review [runtime terms](enhancements/openbot/LICENSING.md).
+
+## Historical release · ToMeMyBots v0.4.4 — OpenBot 0.96.5 handoffs
 
 - Keep a queued assignment pending. Report a missing approval or answer once. Check the original receipt before sending work again in another turn.
 - OpenBot 0.96.5 can reuse a receipt for identical sends in one turn. Keep the destination's own protection for external writes.
 - The source patch defers premature checks when required replies are pending and no plan steps remain. It preserves linked questions, reports the last interrupted assignment and guards against resending active work while processing a sibling reply. Native same-turn handling stays in place.
 - The [maintainer workflow](enhancements/openbot/README.md) targets the [OpenBot 0.96.5 release commit](https://github.com/openbot-hub/openbot/tree/129f5e0d544aeb2ff89c1484bc9072a972f1313a). Use a clean checkout. Installing the team kit leaves the official app unchanged.
 
-### Upgrade an existing team
+### Previous upgrade from v0.4.3
 
 [Update in place](QUICKSTART.md#update-an-existing-team). From v0.4.3, compare the operating guide, founder-routing and engineering-delivery with your local edits. Keep existing agents, approvals, channels, permissions and work in progress.
 

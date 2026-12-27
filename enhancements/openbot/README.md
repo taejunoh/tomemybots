@@ -1,12 +1,16 @@
-# ToMeMyBots runtime · v0.4.4
+# ToMeMyBots runtime · v0.4.5
 
 [Team guide](../../README.md) · [Existing team upgrade](../../RELEASE-NOTES.md#upgrade-an-existing-team) · [License](LICENSING.md) · [Notices](NOTICE)
 
 **For existing users.** Keep the current OpenBot app, profile and team. Follow the team upgrade guide. You do not need this directory.
 
-**For maintainers.** This source patch targets OpenBot 0.96.5 at commit `129f5e0d544aeb2ff89c1484bc9072a972f1313a`. The pin matches the [official tag](https://github.com/openbot-hub/openbot/tree/v0.96.5). The installed app may differ from that source.
+**For maintainers.** This source patch targets OpenBot 0.96.8 at commit `e7215f207cf03d9daac9febdd1548f1caca98127`. The pin matches the [official tag](https://github.com/openbot-hub/openbot/tree/v0.96.8). The installed app may differ from that source.
 
 **License boundary.** This directory is covered by [PolyForm Noncommercial 1.0.0](LICENSE). Confirm eligibility before using it. Commercial projects require separate rights. Read [the licensing guide](LICENSING.md) before building or redistributing.
+
+## What stays native
+
+Keep [queued reply hints](https://github.com/openbot-hub/openbot/pull/40773) and [nested handoffs](https://github.com/openbot-hub/openbot/pull/41625). When an assignment passes through another agent, the host owns its return path and failure receipt. Stop recovery excludes these forwarded reports and answers. Use a clean source checkout when moving from an older patch.
 
 ## What changes
 
@@ -14,14 +18,14 @@ A lead asks two teammates for required replies in separate `send_message` calls.
 
 | Host | After the first reply |
 | --- | --- |
-| Official 0.96.5 | Runs a completion check that can answer `waiting`. If the checker answers `continue`, the lead gets another turn. |
-| Patched 0.96.5 | Defers the check until no other active, unanswered request belongs to the same user request. |
+| Official 0.96.8 | Runs a completion check that can answer `waiting`. If the checker answers `continue`, the lead gets another turn. |
+| Patched 0.96.8 | Defers the check until no other active, unanswered request belongs to the same user request. |
 
 With open plan steps the official continuation logic stays in control. A linked question that requests a reply keeps the delegation open. The teammate can still send its final result. An explicit final reply counts even if the sender's turn stays open.
 
 When the lead has consumed a partial result and the last outstanding teammate stops, the host sends a blocked result for that assignment. The owner can check the missing evidence once, even if the stopped teammate is removed. This does not retry the interrupted task. A later user message in the same lane suppresses recovery of the older request.
 
-OpenBot now handles identical same-turn sends through its own [tool receipt logic](https://github.com/openbot-hub/openbot/blob/v0.96.5/src/backend/agent/tool-call-idempotency.ts). The patch checks only a later turn consuming a single teammate reply. It reuses the receipt for an outstanding plain direct assignment with the same user request, sender, lane, recipient and trimmed text. A revised task, a new user request or completed work may be sent again. Check the original receipt and saved effects before retrying.
+OpenBot now handles identical same-turn sends through its own [tool receipt logic](https://github.com/openbot-hub/openbot/blob/v0.96.8/src/backend/agent/tool-call-idempotency.ts). The patch checks only a later turn consuming a single teammate reply. It reuses the receipt for an outstanding plain direct assignment with the same user request, sender, lane, recipient and trimmed text. A revised task, a new user request or completed work may be sent again. Check the original receipt and saved effects before retrying.
 
 Unrelated user requests and channel results retain their own completion checks. The patch adds no setting, permission or approval change.
 
@@ -37,7 +41,7 @@ Channel handoffs were covered upstream by [PR #22486](https://github.com/openbot
 
 ## Maintainer verification in a disposable source tree
 
-Use a separate OS account or VM with an empty profile, a fresh checkout and the prerequisites in the [upstream instructions](https://github.com/openbot-hub/openbot/tree/129f5e0d544aeb2ff89c1484bc9072a972f1313a). Keep this directory outside that checkout. Verify the downloaded ZIP against its matching SHA-256 file before extraction. From the directory containing this file, run the following in a POSIX shell with Git, Python 3.11+, Node and Bun available.
+Use a separate OS account or VM with an empty profile, a fresh checkout and the prerequisites in the [upstream instructions](https://github.com/openbot-hub/openbot/tree/e7215f207cf03d9daac9febdd1548f1caca98127). Keep this directory outside that checkout. Verify the downloaded ZIP against its matching SHA-256 file before extraction. From the directory containing this file, run the following in a POSIX shell with Git, Python 3.11+, Node and Bun available.
 
 ```sh
 set -eu
@@ -45,7 +49,7 @@ addon="$PWD"
 sandbox="$(mktemp -d)"
 git clone --filter=blob:none --no-checkout https://github.com/openbot-hub/openbot.git "$sandbox/openbot"
 cd "$sandbox/openbot"
-git checkout --detach 129f5e0d544aeb2ff89c1484bc9072a972f1313a
+git checkout --detach e7215f207cf03d9daac9febdd1548f1caca98127
 python3 -B "$addon/manage.py" check .
 python3 -B "$addon/manage.py" apply .
 python3 -B "$addon/manage.py" verify .

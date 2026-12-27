@@ -1,12 +1,12 @@
 {
   "patched": {
-    "scripts/plan-continuation-e2e.ts": "5cb14958bfeac9f37d620e0eeea258b30ca325253d4358f552ee597bb5f8d541",
-    "src/backend/agent/openbot-tool-router.ts": "10e04531c5f1460bb81ef22e20d8b4345fdf81c76eb87a019d6ad3bda0cd7dd6",
-    "src/backend/agent/turn-lifecycle.ts": "40b002b372fc90f85be8402d6ec0ecca9ce4560e545ee2270de60351fc786f82",
-    "src/backend/mailbox-store.ts": "52de880decd478c95434d8d9df9e2677af17fa07b71e61f49dad0c7aa990bb37"
+    "scripts/plan-continuation-e2e.ts": "9ec79665a841af7c8ac08cd7e6c646f88d98dd63c0b48c6c82cb4340cba67384",
+    "src/backend/agent/openbot-tool-router.ts": "422a32d06d38789b5b998a97f24c8cd1d75a412a9e01a4011230406b1a6bfe43",
+    "src/backend/agent/turn-lifecycle.ts": "07a96230a8e529284054b9dc339906e04f35d7c76f9fda991f08e3f4301559f6",
+    "src/backend/mailbox-store.ts": "b8596bd52f8abd40be6e7d6a63e2866612d8aba34df4e47bf6d991d44eaf818e"
   },
   "patches": {
-    "patches/01-runtime.patch": "6203b5a18826a6c1166aecb0f0efd6fea93cea056004f018a2da6aa22e2c932f",
-    "patches/02-tests.patch": "40b09ec383d8a47156457bfbdb90018d931f8685c7eced3697484a29df747528"
+    "patches/01-runtime.patch": "b7ae97dbe069755f8e22594a1aef5d19d9bfae62b91e5ea0c4820e094d760dbe",
+    "patches/02-tests.patch": "c41718d95209462207c212a669d2f1b8a34877f50690eefcf7e22ed976dcf91e"
   }
 }
