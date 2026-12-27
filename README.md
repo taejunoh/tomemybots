@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="QUICKSTART.md#update-an-existing-team"><img src="docs/readme/start.svg" height="44" alt="Get started"></a>&nbsp;
-  <a href="https://github.com/taejunoh/tomemybots/releases/download/v0.4.5/tomemybots-0.4.5.zip"><img src="docs/readme/download.svg" height="44" alt="Download ToMeMyBots ZIP for v0.4.5"></a>
+  <a href="https://github.com/taejunoh/tomemybots/releases/download/v0.4.6/tomemybots-0.4.6.zip"><img src="docs/readme/download.svg" height="44" alt="Download ToMeMyBots ZIP for v0.4.6"></a>
 </p>
 
 <p align="center">
@@ -38,8 +38,8 @@ Keep your current OpenBot app, account and team. ToMeMyBots brings the Enhanced 
 **Already have a team?** Paste this request into your existing lead’s direct chat. For a reviewed local kit, point the agent to that folder instead of the release.
 
 ```text
-Update my existing team in place using ToMeMyBots v0.4.5.
-https://github.com/taejunoh/tomemybots/releases/tag/v0.4.5
+Update my existing team in place using ToMeMyBots v0.4.6.
+https://github.com/taejunoh/tomemybots/releases/tag/v0.4.6
 Follow the tagged Quick Start archive checks. Back up the affected
 instructions and skills, compare them with my current setup, and apply
 only authorized differences. Preserve my agents, chats, channels,
@@ -52,7 +52,7 @@ any limits. Do not install software or patch OpenBot.
 
 The [source patches](enhancements/openbot/README.md) are for maintainers. Only a compatible host can enforce runtime checks. Installing skills alone cannot change OpenBot’s completion engine.
 
-For a manual install, download the [matching SHA-256 file](https://github.com/taejunoh/tomemybots/releases/download/v0.4.5/tomemybots-0.4.5.zip.sha256) and [verify the archive](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent) before extracting it.
+For a manual install, download the [matching SHA-256 file](https://github.com/taejunoh/tomemybots/releases/download/v0.4.6/tomemybots-0.4.6.zip.sha256) and [verify the archive](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent) before extracting it.
 
 Already have a team? [Compare your setup before upgrading](RELEASE-NOTES.md#upgrade-an-existing-team).
 
@@ -62,7 +62,7 @@ Run from the extracted kit or a checkout with Python 3.11+. The planner uses the
 
 ```sh
 python3 -B plan.py standard.json scenarios/single-provider.json
-python3 -B plan.py standard.json scenarios/hybrid.json
+python3 -B plan.py standard.json scenarios/design-first.json
 ```
 
 The samples use fictional inventory and example eligibility. For a new team, Guided Bootstrap asks up to three essential questions and presents one plan for your approval. Keep paid routing and automatic fallback off.
@@ -74,10 +74,13 @@ The samples use fictional inventory and example eligibility. For a new team, Gui
 | [Single provider](scenarios/single-provider.json) | Default. One eligible subscription can cover the entire team. |
 | [Codex](scenarios/codex.json) | GPT-6.3 Astra for new agents. |
 | [Claude](scenarios/claude.json) | Claude Opus 5.5 for new agents. |
-| [Hybrid](scenarios/hybrid.json) | Astra with Opus as a manual alternate for an authorized step. |
+| [Hybrid](scenarios/hybrid.json) | Astra with Opus 5.5 as a manual alternate for an authorized step. |
+| [Design First](scenarios/design-first.json) | Opt in to Opus 5.6 High for Design and Frontend, Astra for the other eight roles. Each has a manual alternate. |
 | [Custom](scenarios/custom.json) | Specify the provider, model and effort for each role. |
 
-The three named provider presets use High for Software Architect and Independent Reviewer, Medium for the other eight roles. The planner checks supplied eligibility, capabilities, effort and spend constraints. Verify those facts in your own account. [Preset inputs and examples](QUICKSTART.md#model-presets)
+Keep the default if you have one subscription. [Design First setup](QUICKSTART.md#design-first) requires confirmed access to both models at no extra cost. It adds no mandatory reviewers.
+
+Codex, Claude and Hybrid use High for Software Architect and Independent Reviewer, Medium for the other eight roles. The planner checks supplied eligibility, capabilities, effort and spend constraints. Verify those facts in your own account. [Preset inputs and examples](QUICKSTART.md#model-presets)
 
 ## The ten-role team
 
@@ -124,7 +127,7 @@ Required approvals remain in force. See [what was tested](OPERATING-GUIDE.md#rec
 
 [Search RepoFinch](optional/README.md) for up to three skill repositories by keyword, category, seven-day growth or total GitHub stars. Search terms stay out of the catalog request. The helper only returns candidates. You decide whether to review or install any of them.
 
-The [v0.4.5 ToMeMyBots ZIP](https://github.com/taejunoh/tomemybots/releases/download/v0.4.5/tomemybots-0.4.5.zip) includes this add-on under `optional/`. Guided Bootstrap registers only the three core skills after approval. [Enable RepoFinch for one agent](optional/README.md#install-for-one-agent) if you want discovery.
+The [v0.4.6 ToMeMyBots ZIP](https://github.com/taejunoh/tomemybots/releases/download/v0.4.6/tomemybots-0.4.6.zip) includes this add-on under `optional/`. Guided Bootstrap registers only the three core skills after approval. [Enable RepoFinch for one agent](optional/README.md#install-for-one-agent) if you want discovery.
 
 Try the helper from the verified kit with Python 3.11+ before enabling it for an agent.
 

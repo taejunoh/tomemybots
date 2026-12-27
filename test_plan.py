@@ -142,6 +142,45 @@ class PresetTests(unittest.TestCase):
                         expected["manual_backup"] = claude
                     self.assertEqual(action["runtime"], expected)
 
+    def test_design_first_routes_and_scoped_guidance(self):
+        data = example("design-first")
+        output = build_plan(MANIFEST, data)
+        self.assertEqual(output["status"], "ready-for-user-review")
+        self.assertFalse(output["installation_authorized"])
+        self.assertFalse(output["policy"]["automatic_fallback"])
+        data["routes"].reverse()
+        self.assertEqual(output, build_plan(MANIFEST, data))
+        baseline = agents(result())
+        self.assertEqual(len(agents(output)), 10)
+        for key, action in agents(output).items():
+            visual = key in {"design", "frontend"}
+            effort = "high" if visual or key in {"architecture", "review"} else "medium"
+            codex = {"provider": "codex", "model": "gpt-6.3-astra", "effort": effort}
+            opus = {"provider": "claude", "model": "claude-opus-5-6", "effort": effort}
+            self.assertEqual(action["runtime"], {**(opus if visual else codex), "alternatives": [],
+                                                 "manual_backup": codex if visual else opus})
+            self.assertEqual(action["settings"], baseline[key]["settings"])
+            self.assertEqual(action["instructions"] != baseline[key]["instructions"],
+                             visual or key in {"founder-interface", "engineering"})
+
+    def test_design_first_rejects_unavailable_primary_or_backup(self):
+        for index in (0, 1):
+            for change in (None, {"eligible": False}, {"no_additional_spend": False},
+                           {"model": "claude-opus-5-5"}, {"capabilities": ["analysis"]},
+                           {"effort_options": ["medium"]}, {"effort_options": ["high"]}):
+                with self.subTest(index=index, change=change):
+                    data = example("design-first")
+                    if change is None:
+                        data["routes"].pop(index)
+                    else:
+                        data["routes"][index].update(change)
+                    output = build_plan(MANIFEST, data)
+                    self.assertEqual(codes(output), ["role_not_covered"])
+                    self.assertTrue(all(a["state"] == "blocked" for a in output["actions"]))
+                    if change and change.get("effort_options") == ["medium"]:
+                        self.assertEqual(set(output["blockers"][0]["items"]),
+                                         {"architecture", "design", "frontend", "review"})
+
     def test_hybrid_requires_both_routes_without_substitution(self):
         for index in (0, 1):
             for change in ({"eligible": False}, {"no_additional_spend": False},
@@ -206,7 +245,7 @@ class PresetTests(unittest.TestCase):
                 result(preset="custom", custom_routes=overrides)
 
     def test_presets_respect_unknown_routes_and_existing_identity(self):
-        for preset in ("codex", "claude", "hybrid", "custom"):
+        for preset in ("codex", "claude", "hybrid", "design-first", "custom"):
             with self.subTest(preset=preset):
                 data = example(preset)
                 output = build_plan(MANIFEST, {**data, "routes": None})
@@ -421,7 +460,7 @@ class CommandTests(unittest.TestCase):
                               cwd=cwd, capture_output=True, timeout=30)
 
     def test_packaged_examples(self):
-        for name in ("single-provider", "codex", "claude", "hybrid", "custom", "collision", "unknown"):
+        for name in ("single-provider", "codex", "claude", "hybrid", "design-first", "custom", "collision", "unknown"):
             with self.subTest(name=name):
                 done = self.run_plan(HERE / "standard.json", HERE / "scenarios" / f"{name}.json")
                 self.assertEqual(done.returncode, 3 if name in ("collision", "unknown") else 0, done.stderr)

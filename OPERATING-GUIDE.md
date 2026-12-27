@@ -16,6 +16,14 @@ Use the original request as the record when it already gives the outcome, owner,
 
 Existing mandatory controls always apply. A one-line permission change belongs at L4. Use Product acceptance when the assignment or policy calls for it. Otherwise the accountable owner returns the result after required checks. Close immediately when those conditions hold. Route cross-project resource conflicts or reserved decisions to the Founder Interface. The Engineering Lead can own a complex delivery without a second management pass.
 
+### Visual changes
+
+For routine L1 UI changes, let Frontend implement and verify the change alone. Ask Design to settle a specific open question about hierarchy, typography, spacing or interaction. Reuse the existing design system. Bring in independent QA only when the delivery path requires it.
+
+Check the actual screen at relevant mobile and desktop widths, including keyboard focus and readable contrast. Fix observed problems within scope and recheck affected behavior together. Report unavailable screens as unverified. Keep the original acceptance criteria and review limits.
+
+With [Design First](QUICKSTART.md#design-first), check remaining subscription capacity before assigning work. Use one model per step. Follow the [manual switching rules](BOOTSTRAP.md#manual-switching) if capacity runs out. Record unknown usage as unknown and keep saved settings separate from runtime evidence.
+
 ### Bound the review
 
 A blocker needs an unmet criterion, missing mandatory evidence, or a specific material risk. Give its consequence and the smallest check that resolves it. Hold only affected actions. Leave optional ideas outside the assignment, with no automatic follow-up or reopening.
@@ -54,7 +62,7 @@ Routines stay off by default. If the user separately authorized a one-time check
 
 In a separate long-running trial, a worker scheduled a single check on an existing run. After 32 minutes of local observation, the worker collected the result and replied to the original owner. The owner verified the evidence and closed the assignment without a manual restart. This required both the scheduled check and delivery of the reply. It does not establish recovery after a crash or sleep.
 
-In every team, check the active assignment and required replies before continuing. The [source patch](enhancements/openbot/README.md) is for maintainers and does not change the official app. The earlier trials do not prove unattended recovery for v0.4.5.
+In every team, check the active assignment and required replies before continuing. The [source patch](enhancements/openbot/README.md) is for maintainers and does not change the official app. The earlier trials do not prove unattended recovery for v0.4.6.
 
 If the last teammate stops or is removed after an earlier reply, check whether the owner received a new turn. On return, check for an overall cancellation first. If the request is still active, reconcile the missing evidence once. Preserve independent checks. Reassign only unfinished work within scope, or report the specific gap if recovery needs a new decision.
 
@@ -96,7 +104,7 @@ Use the direct conversation plus Product and Delivery as the initial architectur
 
 For existing teams, [compare and update only approved changes](QUICKSTART.md#update-an-existing-team). Skip equivalent skills. The registration steps below apply to new team setup.
 
-Keep the three core skill folders under `skills/` inside the ToMeMyBots kit in the bootstrap agent's own approved workspace. From its approved direct conversation, register each of those three folders with `openbot.create_skill`. Set `sourcePath` to the skill folder relative to the **agent workspace root**. For a nested kit, use `tomemybots-0.4.5/skills/<slug>` or the actual folder prefix. For a kit at the workspace root, use `skills/<slug>`. Pass the folder containing `SKILL.md` and use no separate copy of the skills. Record the returned skill ID and revision. Use `openbot.install_local_skill` with that ID, exact revision and target agent. Read back the installed skill in the target's Skills panel or agent configuration. If registration succeeded and installation failed, retry only the installation using the saved ID and revision. The local workflow may also enable a newly registered skill on the registering agent. Record that side effect in the proposal and readback. If a name already exists, stop and compare the contents and observed revision before reusing it. Use the Skills panel and native tagging where supported to locate the exact installed skill. Preserve the install readback and evidence of the skill being invoked and applied. A mention in a chat message alone is insufficient.
+Keep the three core skill folders under `skills/` inside the ToMeMyBots kit in the bootstrap agent's own approved workspace. From its approved direct conversation, register each of those three folders with `openbot.create_skill`. Set `sourcePath` to the skill folder relative to the **agent workspace root**. For a nested kit, use `tomemybots-0.4.6/skills/<slug>` or the actual folder prefix. For a kit at the workspace root, use `skills/<slug>`. Pass the folder containing `SKILL.md` and use no separate copy of the skills. Record the returned skill ID and revision. Use `openbot.install_local_skill` with that ID, exact revision and target agent. Read back the installed skill in the target's Skills panel or agent configuration. If registration succeeded and installation failed, retry only the installation using the saved ID and revision. The local workflow may also enable a newly registered skill on the registering agent. Record that side effect in the proposal and readback. If a name already exists, stop and compare the contents and observed revision before reusing it. Use the Skills panel and native tagging where supported to locate the exact installed skill. Preserve the install readback and evidence of the skill being invoked and applied. A mention in a chat message alone is insufficient.
 
 ### Optional discovery
 

@@ -1,12 +1,24 @@
 # ToMeMyBots release notes
 
-## ToMeMyBots v0.4.5 — Required replies on OpenBot 0.96.8
+## ToMeMyBots v0.4.6 — Optional Design First routing
+
+- Choose [Design First](QUICKSTART.md#design-first) to propose Opus 5.6 High for Design and Frontend. Astra covers the other eight new agents. The alternate uses the same effort and requires a manual decision.
+- Keep Standard with a single eligible subscription. The original presets retain their model choices. The planner blocks Design First if either required route lacks capability, effort support or confirmed eligibility without extra spend.
+- Frontend owns routine UI work. Check the rendered result and reserve Design and independent QA for tasks that need them.
+
+### Upgrade an existing team
+
+[Update in place](QUICKSTART.md#update-an-existing-team). Existing settings stay in place unless you explicitly choose a model change. No changes to core skills or the optional OpenBot 0.96.8 source patches are required.
+
+Verify `tomemybots-0.4.6.zip` against `tomemybots-0.4.6.zip.sha256` using [these steps](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). The kit contains 42 files, including eight example scenarios. [Runtime licensing](enhancements/openbot/LICENSING.md)
+
+## Historical release · ToMeMyBots v0.4.5 — Required replies on OpenBot 0.96.8
 
 - Preserve native queued-answer hints and nested handoffs. A delegated task can still be waiting on another teammate.
 - The optional source patch targets [OpenBot 0.96.8](https://github.com/openbot-hub/openbot/tree/e7215f207cf03d9daac9febdd1548f1caca98127). It keeps separate required replies pending, preserves linked questions and guards narrowly scoped repeats across turns. Native handoff reports keep their own identifiers.
 - The team kit leaves your installed app unchanged. It does not provide a universal guarantee against duplicate external writes or manual continuation.
 
-### Upgrade an existing team
+### Upgrade from v0.4.4
 
 [Update in place](QUICKSTART.md#update-an-existing-team). From v0.4.4, merge the waiting guidance into your existing operating instructions. Keep assignments, local edits, current approvals and active work. No role recreation or new permissions are required. Maintainers should use a fresh pinned checkout instead of stacking patch sets.
 

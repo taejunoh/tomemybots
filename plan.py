@@ -14,9 +14,21 @@ from pathlib import Path
 ROLE_KEYS = ("founder-interface", "product", "engineering", "architecture", "design",
              "frontend", "backend", "platform", "review", "qa")
 FOUNDER = "founder-interface"
-PRESETS = ("standard", "codex", "claude", "hybrid", "custom")
+PRESETS = ("standard", "codex", "claude", "hybrid", "design-first", "custom")
 ASTRA = ("codex", "gpt-6.3-astra")
 OPUS = ("claude", "claude-opus-5-5")
+OPUS_56 = ("claude", "claude-opus-5-6")
+MANUAL_PRESETS = ("hybrid", "design-first")
+VISUAL_ROLES = ("design", "frontend")
+DESIGN_FIRST_GUIDANCE = {
+    FOUNDER: "Route routine interface changes directly to Frontend. Involve Design only for unresolved "
+             "visual decisions and QA only when independent verification is required.",
+    "engineering": "Keep routine L1 interface work with Frontend alone. Reuse existing evidence and review limits.",
+    "design": "Resolve only the open visual decision. Use the existing design system to specify typography, "
+              "layout, responsive behavior and accessible states. Return the decision to Frontend.",
+    "frontend": "Handle routine L1 interface changes independently. Reuse design tokens, inspect the rendered "
+                "result at relevant widths and check keyboard access. Correct only observed issues in scope.",
+}
 IMPLEMENTERS = ("frontend", "backend", "platform")
 KINDS = ("agent", "section", "channel")  # Also the order of the proposed actions.
 POLICY = {
@@ -194,7 +206,11 @@ def choose_runtime(role, scenario):
     preset = scenario.get("preset", "standard")
     if preset != "standard":
         key = role["key"]
-        if preset == "custom":
+        backup = OPUS if preset == "hybrid" else None
+        if preset == "design-first":
+            primary, backup = (OPUS_56, ASTRA) if key in VISUAL_ROLES else (ASTRA, OPUS_56)
+            effort = "high" if key in (*VISUAL_ROLES, "architecture", "review") else "medium"
+        elif preset == "custom":
             choice = scenario["custom_routes"][key]
             primary, effort = route_name(choice), choice["effort"]
         else:
@@ -203,11 +219,11 @@ def choose_runtime(role, scenario):
 
         # Each requested route must meet the entire role and effort on its own.
         available = {route_name(r) for r in matches if effort in r["effort_options"]}
-        if primary not in available or (preset == "hybrid" and OPUS not in available):
+        if primary not in available or (backup is not None and backup not in available):
             return None
         runtime = {"provider": primary[0], "model": primary[1], "effort": effort, "alternatives": []}
-        if preset == "hybrid":
-            runtime["manual_backup"] = {"provider": OPUS[0], "model": OPUS[1], "effort": effort}
+        if backup is not None:
+            runtime["manual_backup"] = {"provider": backup[0], "model": backup[1], "effort": effort}
         return runtime
 
     return {
@@ -253,7 +269,7 @@ def find_blockers(manifest, scenario):
         if uncovered:
             block("role_not_covered", "Confirm an eligible route without extra spend that has every capability "
                                       "of each listed role. Explicit presets require exact models and effort, "
-                                      "including the manual backup for hybrid.", uncovered)
+                                      "including the manual backup for hybrid or design-first.", uncovered)
     if scenario["inventory"] is None:
         block("inventory_unknown", "Read or list the existing names before anything is created.")
     else:
@@ -314,6 +330,8 @@ def build_actions(manifest, scenario, state):
             "required_capabilities": role["capabilities"],
             "settings": {name: manifest["policy"][name] for name in ("access", "computer_use")},
         }
+        if scenario.get("preset") == "design-first" and role["key"] in DESIGN_FIRST_GUIDANCE:
+            details["instructions"] += " " + DESIGN_FIRST_GUIDANCE[role["key"]]
         if reuses(role, scenario):
             add("propose-reuse", "agent", role,
                 "The user identifies the exact existing agent and approves each change to it.",
@@ -323,8 +341,10 @@ def build_actions(manifest, scenario, state):
                 runtime=None, **details)
             continue
         checks = ["name", "instructions", "provider and model", "effort", "workspace access", "Computer Use off"]
-        if scenario.get("preset") == "hybrid":
+        if scenario.get("preset") in MANUAL_PRESETS:
             checks.append("manual backup provider, model and effort, automatic fallback off")
+        if scenario.get("preset") == "design-first":
+            checks.append("Max and Persistent off, subscription capacity confirmed for both routes")
         add("create", "agent", role,
             "The user approves this agent in a conversation they started, and any card the product shows. "
             "Creating an agent can start a first model turn, so check that first.",
@@ -353,7 +373,7 @@ def build_plan(manifest, scenario):
     preset = scenario.get("preset", "standard")
     route_note = ("The first matching route by provider and model name is proposed. This is not a quality ranking."
                   if preset == "standard" else "Explicit model and effort requirements must match eligible routes.")
-    if preset == "hybrid":
+    if preset in MANUAL_PRESETS:
         route_note += (" A manual backup is a proposal only. Check approval, scope, capacity and data boundaries "
                        "before switching. Replace only the required step and restore the primary afterward.")
     return {

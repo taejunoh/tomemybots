@@ -30,6 +30,6 @@ For a **new team**, start with the [short setup message](QUICKSTART.md#url-based
 
 ## Manual switching
 
-Hybrid proposes one manual alternate per new agent. Never start a second review merely to involve another model. Consider the alternate only for a repeated failure after changing approach, a specific need for a different perspective in an already required high-impact review, confirmed capacity limits, an outage or session lock, or a measured advantage on comparable tasks.
+Hybrid and Design First propose one manual alternate per new agent. Never start a second review merely to involve another model. Consider the alternate only for a repeated failure after changing approach, a specific need for a different perspective in an already required high-impact review, confirmed capacity limits, an outage or session lock, or a measured advantage on comparable tasks.
 
 Check that the account, data, scope, cost and provider route are authorized. Record the last verified state. Ensure the earlier run cannot duplicate the work. Transfer only the remaining step, preserving all review and resource limits. A change of model does not make an implementer independent. Restore and verify the primary and effort after the step, including after interruption. Pause new assignments on that profile if restoration fails.
