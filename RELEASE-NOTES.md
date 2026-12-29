@@ -1,11 +1,21 @@
 # ToMeMyBots release notes
 
-## ToMeMyBots v0.4.8 — OpenBot 0.96.9 compatibility
+## ToMeMyBots v0.4.9 — Five-request audits and release records
+
+- [Review five requests](docs/RUN-AUDIT.md#review-five-real-requests) with `run_audit.py --sample`. Compare user interventions, accepted assignments and UI checks by model using anonymized observations.
+- Distinguish external blockers from pending approvals and delegated replies. A retry cannot clear an external blocker. These offline checks do not control the running app.
+- Maintainers can [compare two tags and draft private release records](docs/VERIFICATION.md#prepare-a-private-release-record) using the repository-only `release_record.py`.
+
+### Upgrade an existing team
+
+[Refresh the kit and audit references](QUICKSTART.md#update-an-existing-team) for the new checks. Existing roles, model defaults, skills and OpenBot 0.96.9 source patches are unchanged. Verify `tomemybots-0.4.9.zip` against `tomemybots-0.4.9.zip.sha256` and the [51 files](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent).
+
+## Historical release · ToMeMyBots v0.4.8 — OpenBot 0.96.9 compatibility
 
 - The [optional runtime patches](enhancements/openbot/README.md) now target [OpenBot 0.96.9](https://github.com/openbot-hub/openbot/tree/60d3e8fad1b308de5e7bd7ee894a781b5f8abc26). They keep outstanding direct replies pending, distinguish questions from final replies and reuse receipts for matching assignments that are still in progress.
 - OpenBot handles local script completion and workflow runs. Keep the existing safeguards for external writes. A retry can still have side effects.
 
-### Upgrade an existing team
+### Previous upgrade guidance
 
 [Existing teams](QUICKSTART.md#update-an-existing-team) can keep their profiles, subscriptions, skills and routing. The kit leaves the installed app untouched. Maintainers should use a clean checkout and review the [runtime license](enhancements/openbot/LICENSING.md).
 

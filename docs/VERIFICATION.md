@@ -33,17 +33,40 @@ For each case record the source revision, anonymous variant, viewport, browser, 
 Use a trusted checkout and Python 3.11+. The explicit file list in QUICKSTART.md defines the kit. Review that list before building. Use a fresh directory outside the repository on a local volume.
 
 ```sh
-python3 -B release_check.py v0.4.8 /path/to/new-kit --build
-python3 -B release_check.py v0.4.8 /path/to/new-kit
+python3 -B release_check.py v0.4.9 /path/to/new-kit --build
+python3 -B release_check.py v0.4.9 /path/to/new-kit
 ```
 
 For a published release, check out the expected commit independently. Save the GitHub release JSON and both downloaded assets. Resolve the tag to its commit, including annotated tags. Supply the two full commit IDs from independent checks.
 
 ```sh
-python3 -B release_check.py v0.4.8 /path/to/downloads --metadata /path/to/release.json \
+python3 -B release_check.py v0.4.9 /path/to/downloads --metadata /path/to/release.json \
   --commit "$REVIEWED_COMMIT" --tag-commit "$RESOLVED_TAG_COMMIT"
 ```
 
 The JSON result checks the supplied tag, publication status, filenames, URLs, sizes, SHA-256 digests, exact inventory and local bytes. It does not authenticate local evidence or contact GitHub. Never run a checker from an unverified download. Record the JSON result in the existing release record. Verify the rendered README, links and attachments independently, then run the tests from the verified extracted kit. Keep candidate checks and public download checks separate. Update the current README and changelog only after publication.
 
 Optionally pass `--status-readme /path/to/status.md` with the published tag to flag a stale candidate label or missing public release link in the lead summary. This is a text check only. Omit it while preparing a candidate.
+
+## Prepare a private release record
+
+Maintainers can run the repository-only `release_record.py` with two trusted local release tags. It compares the actual kit inventories, validates the source patch manifests and host pins, and writes a fresh private folder outside the checkout. It never fetches, publishes, edits an internal repository or updates an installed team. Use the local example for a tagged candidate. For untagged work use the build check above.
+
+```sh
+python3 -B release_record.py v0.4.8 v0.4.9 /path/to/fresh-record --run-reviewed-tests
+python3 -B release_record.py v0.4.8 v0.4.9 /path/to/fresh-public-record \
+  --downloads /path/to/downloads --metadata /path/to/release.json \
+  --commit "$REVIEWED_COMMIT" --run-reviewed-tests
+```
+
+Review the target before enabling tests. The flag runs Python code from the checked kit in a temporary directory with the caller's privileges. Without it, test status stays unchecked. The public evidence mode compares saved assets and GitHub metadata against the independently reviewed commit and local tag. Confirm current publication and rendering separately. Never infer deployment or approval from a draft.
+
+- Review `record.json` and `report.ko.md` together. Copy the approved portions of `README.draft.md` and `CHANGELOG.draft.md` into the existing private record once. Retain history. Resolve pending checks before reporting success.
+- Compare the old and new host pins with the actual upstream source. For every flagged patch, record the upstream implementation, remaining difference, decision to keep, adapt or retire, and same-input replay result. A matching hash alone cannot establish runtime compatibility.
+- Compare only affected roles and shared policies with the live configuration. Even an empty role list does not confirm installed state. Preserve local overrides, back up affected targets, and use the existing-team recovery instructions. Unknown files require review. Never infer authority to change host code.
+- For a trusted previous run under unchanged test conditions, optionally supply `--reuse /path/to/record.json` with the test flag. The ZIP, evidence mode, Python build, OS release, machine architecture and checker hashes must match. Omit it if dependencies, permissions or other test conditions changed. The report identifies reused tests. Asset checks still run every time.
+- Run `python3 -B -m unittest test_release_record` in the repository for the maintainer tests. The release kit omits this repository-only tool and its tests.
+
+## Keep long projects separate
+
+Keep team maintenance, host compatibility work and each product release in separate project conversations when possible. Resume from the project's existing record using the revision, accepted evidence, approval boundary and remaining work above. Keep delegate receipts with the originating request. For an authorized review, use the [five-request sample](RUN-AUDIT.md#review-five-real-requests) without copying chat history across projects.

@@ -74,12 +74,13 @@ Expected state is `completed`. The trace records one platform request, zero manu
 | `question`, `followup`, `reply` | Reference the pending receipt. Only a matched final result closes it. Resolve children first. A child reply cannot close the parent's assignment. |
 | `start`, `retry` | Reference a work unit tied to the same recipient and revision. A second distinct start counts toward `duplicates`. Record a confirmed retry of started work as `retry`. |
 | `keep_working`, `stop`, `resume`, `auto_resume` | No reference. Record a displayed prompt, interruption, manual resume or automatic resume independently. A prompt never proves a click. |
+| `block`, `unblock` | For an external dependency, use its alias as the block reference. Each unblock must reference one pending block event ID in `pending_blocks`. Neither event grants approval. |
 | `fail`, `cancel` | No reference. A failure can be resumed. Cancellation ends the record. |
-| `accept`, `finish` | Reference a required check for owner acceptance. Use no reference for a reported request finish. A finish before all checks, approvals and replies resolve, or during a stop, counts toward `premature_finishes`. A valid finish after an automatic resume counts toward `auto_completions` unless a stop or manual resume intervenes. |
+| `accept`, `finish` | Reference a required check for owner acceptance. Use no reference for a reported request finish. A finish before all checks, approvals, external dependencies and replies resolve, or during a stop, counts toward `premature_finishes`. A valid finish after an automatic resume counts toward `auto_completions` unless a stop or manual resume intervenes. |
 
 Event IDs are unique across the record. Duplicate copies of an identical event count once. Conflicting IDs and broken links are rejected. The additional coverage keys are `repeat_approvals`, `keep_working`, `auto_resumes`, `duplicates`, `premature_finishes` and `auto_completions`. Counts can overlap. Never sum them into a total of user actions.
 
-Check both pending lists even when the summary state shows one blocker. A pending approval takes precedence over a pending reply and either takes precedence over an interruption. A scope decision, a resume or a worker report cannot release an approval or supply a final reply. Reconcile the record with actual evidence before reporting. The tool never polls a live session, retries work or modifies a platform decision.
+Check all pending lists even when the summary state shows one blocker. A pending approval takes precedence over a pending reply and a pending reply takes precedence over `waiting_external`. All three precede an interruption. A retry or resume cannot clear an external dependency. A scope decision, a resume or a worker report cannot release an approval or supply a final reply. Reconcile the record with actual evidence before reporting. The tool never polls a live session, retries work or modifies a platform decision.
 
 ## Compare a window of requests
 
@@ -91,3 +92,22 @@ Use `python3 -B run_audit.py --window < window.json`. Supply a JSON object keyed
   "r2-v1": {"required":["qa"],"observed":{"clicks":[]},"complete":["clicks"]}
 }
 ```
+
+## Review five real requests
+
+For an approved retrospective, run `python3 -B run_audit.py --sample < sample.json` on the next five consecutive real requests, including blocked and unsuccessful work. Use five distinct anonymous request keys, each with one final revision under `audit` in the existing format. Preserve intervention coverage across the request. If a revision boundary hides earlier events, leave those totals incomplete. Do not start extra work, install collectors or access host history. The following synthetic example illustrates the format only.
+
+```json
+{
+  "a": {"audit":{"required":["qa"],"events":[{"id":"w","type":"delegate"}]}, "delegations":1},
+  "b": {"audit":{"required":["qa"],"events":[],"complete":["clicks","resumes"]}, "extra_instructions":0},
+  "c": {"audit":{"required":["qa"],"events":[{"id":"k","type":"keep_working"}]}, "seconds":90},
+  "d": {"audit":{"required":["qa"],"events":[{"id":"ok","type":"accept","ref":"qa"},{"id":"f","type":"finish"}]}, "seconds":120, "ui":{"model":"A","revisions":1,"tokens":600,"seconds":75,"visual_pass":1,"mobile_pass":1,"desktop_pass":1}},
+  "e": {"audit":{"required":["qa"],"events":[{"id":"s","type":"stop"}]}, "ui":{"model":"B","mobile_pass":0}}
+}
+```
+
+- Optional measurements are nonnegative integers. Omit unknown measurements. Each `sum` covers only the `known` rows. A `total` requires every row in that group. Request `seconds` includes waits through completion. Count additional user instructions (`extra_instructions`), avoidable approvals (`avoidable_approvals`), confirmed missing required replies (`missed_replies`) and out-of-scope actions (`scope_violations`) independently. A pending reply may still arrive. Count required platform prompts in the audit and exclude them from `avoidable_approvals`.
+- Reconcile each delegation by receipt, assigned scope and output evidence. Count distinct assignments under `delegations`, assignments with an accepted contribution under `accepted_outputs`, and confirmed redundant assignments under `duplicate_assignments`. Exclude planned independent checks and retries from redundancy. Use `worker_seconds` for summed worker elapsed time, which may exceed request time during parallel work. Overlap alone cannot establish waste.
+- Include one `ui` row only for an attributable implementation with [observed model calls](MODEL-AUDIT.md). Use stable blinded aliases. Omit mixed or unverified attribution. Record revision rounds, attributable usage in tokens and implementation seconds. Score each verified visual, mobile, desktop and accessibility (`accessibility_pass`) check as 1 for pass or 0 for fail using the same rubric. Review observed model coverage alongside `ui_by_model`. Missing checks and absent groups provide no quality evidence.
+- Compare against an earlier five-request sample only for similar workloads, identical criteria and fully covered metrics. Report sample sizes, pending states and unknowns. Keep working prompts, actual manual resumes, duplicate starts and premature finishes are separate counters. A small sample cannot establish causality or subscription savings.

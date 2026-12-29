@@ -148,3 +148,99 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(result["counts"]["auto_completions"]["total"], 1)
         self.assertEqual(result["counts"]["resumes"]["total"], 0)
         self.assertIsNone(result["counts"]["clicks"]["total"])
+
+
+class SampleTests(unittest.TestCase):
+    def setUp(self):
+        guide = (Path(__file__).resolve().parent / "docs" / "RUN-AUDIT.md").read_text()
+        self.rows = json.loads(guide.split("## Review five real requests")[1]
+                               .split("```json\n")[1].split("```")[0], object_pairs_hook=unique_fields)
+
+    def test_sample_cli_and_coverage(self):
+        proc = subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("run_audit.py")),
+                               "--sample"], input=json.dumps(self.rows), text=True,
+                              capture_output=True, check=True)
+        result = json.loads(proc.stdout)
+        self.assertEqual(result["states"]["waiting_reply"], 1)
+        self.assertEqual(result["counts"]["keep_working"]["observed"], 1)
+        self.assertIsNone(result["counts"]["resumes"]["total"])
+        self.assertEqual(result["outcomes"]["seconds"], {"sum": 210, "known": 2, "total": None})
+        self.assertIsNone(result["outcomes"]["worker_seconds"]["sum"])
+        self.assertEqual(result["ui_by_model"]["B"]["mobile_pass"]["total"], 0)
+        self.assertIsNone(result["ui_by_model"]["B"]["visual_pass"]["total"])
+
+    def test_confirmed_zero_and_split_model_coverage(self):
+        from run_audit import sample
+        for row in self.rows.values():
+            row["duplicate_assignments"] = 0
+        self.rows["e"]["ui"]["model"] = "A"
+        result = sample(self.rows)
+        self.assertEqual(result["outcomes"]["duplicate_assignments"]["total"], 0)
+        self.assertEqual(result["ui_by_model"]["A"]["tasks"], 2)
+        self.assertIsNone(result["ui_by_model"]["A"]["tokens"]["total"])
+
+    def test_invalid_samples(self):
+        from run_audit import sample
+        with self.assertRaises(ValueError):
+            sample({"a": self.rows["a"]})
+        for bad in [{"seconds": True}, {"seconds": -1}, {"notes": "private"},
+                    {"duplicate_assignments": 2}, {"ui": {"model": "a/b"}},
+                    {"ui": {"model": "X", "mobile_pass": 2}}, {"ui": {"model": "Y", "tokens": 1.5}}]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                sample({**self.rows, "a": {**self.rows["a"], **bad}})
+
+
+# Synthetic offline owner traces. These do not exercise the host runtime.
+def replay(*rows):
+    events = [dict(zip(("id", "type", "ref"), row)) for row in rows]
+    return summarize({"required": ["local"], "events": events})
+
+
+class CompletionTests(unittest.TestCase):
+    def test_preview_requires_last_reply_but_no_new_assignment(self):
+        # Agent Index pattern. Delivering the preview does not close delegated QA.
+        trace = [("build", "start", "preview"), ("sources", "delegate"),
+                 ("qa", "delegate"), ("report", "reply", "sources"),
+                 ("preview_ok", "accept", "local"), ("update", "followup", "qa"),
+                 ("early", "finish")]
+        pending = replay(*trace)
+        self.assertEqual(pending["state"], "waiting_reply")
+        self.assertEqual(pending["pending_replies"], ["qa"])
+        self.assertFalse(pending["ready_for_owner_review"])
+        final = replay(*trace, ("result", "reply", "qa"), ("resume", "auto_resume"),
+                       ("final", "finish"))
+        self.assertEqual(final["state"], "completed")
+        for key, count in {"premature_finishes": 1, "duplicates": 0,
+                           "keep_working": 0, "auto_completions": 1}.items():
+            self.assertEqual(final["counts"][key]["observed"], count)
+
+    def test_release_preparation_and_live_work_have_different_scopes(self):
+        # Seoul Rising pattern. A preparation-only request can finish with No-Go.
+        prep = [("local_ok", "accept", "local")]
+        self.assertEqual(replay(*prep, ("report", "finish"))["state"], "completed")
+        # For a separate live request neither a retry nor a grant clears an outage.
+        live = prep + [("s", "start", "check"), ("p", "approval", "server"),
+                       ("b", "block", "service"), ("r", "auto_resume")]
+        self.assertEqual(replay(*live)["state"], "waiting_approval")
+        live.extend([("g", "grant", "p"), ("t", "retry", "check"), ("f", "finish")])
+        blocked = replay(*live)
+        self.assertEqual(blocked["state"], "waiting_external")
+        self.assertFalse(blocked["ready_for_owner_review"])
+        self.assertEqual(blocked["pending_blocks"], ["b"])
+        for key, count in {"premature_finishes": 1, "retries": 1, "duplicates": 0}.items():
+            self.assertEqual(blocked["counts"][key]["observed"], count)
+        resolved = live + [("u", "unblock", "b")]
+        self.assertEqual(replay(*resolved)["state"], "ready_for_review")
+        final = replay(*resolved, ("s2", "start", "check"), ("end", "finish"))
+        self.assertEqual(final["counts"]["duplicates"]["observed"], 1)
+        self.assertEqual(final["state"], "completed")
+
+    def test_block_receipts_are_independent_and_can_reopen_review(self):
+        trace = [("ok", "accept", "local"), ("end", "finish"),
+                 ("b1", "block", "one"), ("b2", "block", "two"),
+                 ("u", "unblock", "b2")]
+        self.assertEqual(replay(*trace)["pending_blocks"], ["b1"])
+        self.assertEqual(replay(*trace, ("u2", "unblock", "b1"))["state"], "ready_for_review")
+        for ref in ["one", "b2", "missing"]:
+            with self.subTest(ref=ref), self.assertRaises(ValueError):
+                replay(*trace, ("bad", "unblock", ref))

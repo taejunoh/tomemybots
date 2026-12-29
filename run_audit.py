@@ -12,7 +12,7 @@ DIRECT = {"approval": "requests", "click": "clicks", "decision": "decisions",
 PLAIN = {"decision", "resume", "auto_resume", "stop", "keep_working", "finish",
          "cancel", "fail"}
 LINKED = {"approval", "click", "grant", "deny", "start", "retry", "accept",
-          "reply", "question", "followup"}
+          "reply", "question", "followup", "block", "unblock"}
 
 
 def ids(values):
@@ -32,6 +32,7 @@ def reconcile(events, required):
     seen, approvals, replies = {}, set(), {}
     scopes, started, accepted = set(), set(), set()
     denied = set()
+    blocks = set()
     stopped = None
     automatic = finished = False
     for event in events:
@@ -70,6 +71,13 @@ def reconcile(events, required):
                 denied.add(seen[ref]["ref"])
             elif kind == "grant":
                 denied.discard(seen[ref]["ref"])
+        elif kind == "block":
+            blocks.add(key)
+            finished = False
+        elif kind == "unblock":
+            if ref not in blocks:
+                raise ValueError
+            blocks.remove(ref)
         elif kind == "delegate":
             if linked and ref not in replies:
                 raise ValueError
@@ -100,7 +108,7 @@ def reconcile(events, required):
             stopped = None
             automatic = kind == "auto_resume"
         elif kind == "finish":
-            if approvals or replies or denied or stopped or required != accepted:
+            if approvals or replies or blocks or denied or stopped or required != accepted:
                 counts["premature_finishes"].add(key)
             elif not finished:
                 finished = True
@@ -110,10 +118,12 @@ def reconcile(events, required):
     state = (stopped if stopped in {"cancelled", "failed"} else
              "denied" if denied else
              "waiting_approval" if approvals else "waiting_reply" if replies else
+             "waiting_external" if blocks else
              stopped or ("completed" if finished else
                          "ready_for_review" if required == accepted else "open"))
     return counts, accepted, {"state": state, "pending_approvals": sorted(approvals),
-                              "pending_replies": sorted(replies)}
+                              "pending_replies": sorted(replies),
+                              "pending_blocks": sorted(blocks)}
 
 
 def summarize(record):
@@ -176,6 +186,54 @@ def window(records):
     return {"records": len(reports), "states": states, "counts": coverage}
 
 
+def measured(rows, fields):
+    """Aggregate explicit measurements only. Missing, even everywhere, stays unknown."""
+    result = {}
+    for field in fields:
+        values = [row[field] for row in rows if field in row]
+        if any(type(v) is not int or v < 0 for v in values):
+            raise ValueError
+        result[field] = {"known": len(values), "sum": sum(values) if values else None,
+                         "total": sum(values) if rows and len(values) == len(rows) else None}
+    return result
+
+
+def sample(records):
+    """Five distinct real requests, with optional owner-reviewed outcome evidence."""
+    if not isinstance(records, dict) or len(records) != 5:
+        raise ValueError
+    outcomes = ("seconds", "extra_instructions", "avoidable_approvals",
+                "missed_replies", "scope_violations", "delegations",
+                "accepted_outputs", "duplicate_assignments", "worker_seconds")
+    ui_fields = ("revisions", "tokens", "seconds", "visual_pass", "mobile_pass",
+                 "desktop_pass", "accessibility_pass")
+    by_model = {}
+    audits = {}
+    for request, row in records.items():
+        if not isinstance(row, dict) or "audit" not in row or row.keys() - set(outcomes) - {"audit", "ui"}:
+            raise ValueError
+        audits[request] = row["audit"]
+        if "ui" in row:
+            ui = row["ui"]
+            if not isinstance(ui, dict) or "model" not in ui or ui.keys() - set(ui_fields) - {"model"}:
+                raise ValueError
+            ids([ui["model"]])
+            if any(k.endswith("_pass") and ui[k] not in (0, 1) for k in ui):
+                raise ValueError
+            by_model.setdefault(ui["model"], []).append(ui)
+    summary = window(audits)
+    summary["outcomes"] = measured(list(records.values()), outcomes)
+    for row in records.values():
+        if "delegations" in row and any(row.get(k, 0) > row["delegations"]
+                                        for k in ("accepted_outputs", "duplicate_assignments")):
+            raise ValueError
+    summary["ui_by_model"] = {
+        model: {"tasks": len(rows), **measured(rows, ui_fields)}
+        for model, rows in by_model.items()
+    }
+    return summary
+
+
 def unique_fields(pairs):
     result = dict(pairs)
     if len(result) != len(pairs):
@@ -185,9 +243,9 @@ def unique_fields(pairs):
 
 if __name__ == "__main__":
     try:
-        if sys.argv[1:] not in ([], ["--window"]):
+        if len(sys.argv) > 2:
             raise ValueError
-        audit = window if sys.argv[1:] else summarize
+        audit = {"--window": window, "--sample": sample}[sys.argv[1]] if len(sys.argv) == 2 else summarize
         report = audit(json.load(sys.stdin, object_pairs_hook=unique_fields))
     except (ValueError, KeyError, RecursionError):
         sys.exit("Invalid audit input. See docs/RUN-AUDIT.md.")
