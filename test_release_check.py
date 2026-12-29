@@ -1,4 +1,5 @@
 import hashlib
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -6,10 +7,28 @@ import unittest
 import release_check as rc
 
 ROOT = Path(__file__).resolve().parent
-TAG = "v0.4.7"
+TAG = "v0.4.8"
 
 
 class ReleaseCheck(unittest.TestCase):
+    def test_runtime_target_and_patch_inventory(self):
+        runtime = ROOT / "enhancements/openbot"
+        manager = (runtime / "manage.py").read_text(encoding="utf8")
+        pin = "60d3e8fad1b308de5e7bd7ee894a781b5f8abc26"
+        self.assertIn(f'PIN = "{pin}"', manager)
+        self.assertIn("OpenBot 0.96.9", manager)
+        for path in (runtime / "README.md", ROOT / "REFERENCES.md", ROOT / "OPERATING-GUIDE.md"):
+            text = path.read_text(encoding="utf8")
+            self.assertIn(pin, text)
+            self.assertIn("OpenBot 0.96.9", text)
+        patches = json.loads((runtime / "manifest.json").read_text(encoding="utf8"))["patches"]
+        names = [name.removeprefix("enhancements/openbot/") for name in rc.inventory(ROOT, TAG)
+                 if name.startswith("enhancements/openbot/patches/")]
+        self.assertEqual(list(patches), names)
+        self.assertEqual(len(names), 2)
+        for name in names:
+            self.assertEqual(hashlib.sha256((runtime / name).read_bytes()).hexdigest(), patches[name])
+
     def test_current_kit(self):
         names = rc.inventory(ROOT, TAG)
         raw = rc.build(ROOT, names)
@@ -29,15 +48,15 @@ class ReleaseCheck(unittest.TestCase):
             guide = root / "QUICKSTART.md"
             original = guide.read_text()
             for altered in (original.replace("BOOTSTRAP.md", "../BOOTSTRAP.md"),
-                            original.replace("tomemybots-0.4.7.zip", "tomemybots-0.4.6.zip")):
+                            original.replace("tomemybots-0.4.8.zip", "tomemybots-0.4.7.zip")):
                 guide.write_text(altered)
                 with self.assertRaises(ValueError):
                     rc.inventory(root, TAG)
 
     def test_current_release_summary(self):
         link = f"[{TAG}](https://github.com/taejunoh/tomemybots/releases/tag/{TAG})"
-        rc.check_status("# Product\n\n## Current\n" + link + "\n## History\nv0.4.6 is a candidate", TAG)
-        for text in (link + "\nv0.4.7은 로컬 후보입니다.", link + "\nv0.4.7 is a local candidate", "old"):
+        rc.check_status("# Product\n\n## Current\n" + link + "\n## History\nv0.4.7 is a candidate", TAG)
+        for text in (link + "\nv0.4.8은 로컬 후보입니다.", link + "\nv0.4.8 is a local candidate", "old"):
             with self.assertRaises(ValueError):
                 rc.check_status("# Product\n" + text, TAG)
 

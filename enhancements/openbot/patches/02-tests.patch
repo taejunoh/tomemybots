@@ -1,5 +1,5 @@
 diff --git a/scripts/plan-continuation-e2e.ts b/scripts/plan-continuation-e2e.ts
-index 5f2e74f4..61024c37 100644
+index 5f79f76f..ac84b8eb 100644
 --- a/scripts/plan-continuation-e2e.ts
 +++ b/scripts/plan-continuation-e2e.ts
 @@ -34,10 +34,16 @@ import { idleAgentBrowser as browser } from "./provider-fakes/host";
@@ -450,7 +450,7 @@ index 5f2e74f4..61024c37 100644
    await check("a turn with open steps continues once, then the request completes", async () => {
      const agent = await createAgent("Finisher");
      const mark = loggedTurns().length;
-@@ -8054,6 +8419,7 @@ try {
+@@ -8072,6 +8437,7 @@ try {
        return { note: status };
      });
  

@@ -33,14 +33,14 @@ For each case record the source revision, anonymous variant, viewport, browser, 
 Use a trusted checkout and Python 3.11+. The explicit file list in QUICKSTART.md defines the kit. Review that list before building. Use a fresh directory outside the repository on a local volume.
 
 ```sh
-python3 -B release_check.py v0.4.7 /path/to/new-kit --build
-python3 -B release_check.py v0.4.7 /path/to/new-kit
+python3 -B release_check.py v0.4.8 /path/to/new-kit --build
+python3 -B release_check.py v0.4.8 /path/to/new-kit
 ```
 
 For a published release, check out the expected commit independently. Save the GitHub release JSON and both downloaded assets. Resolve the tag to its commit, including annotated tags. Supply the two full commit IDs from independent checks.
 
 ```sh
-python3 -B release_check.py v0.4.7 /path/to/downloads --metadata /path/to/release.json \
+python3 -B release_check.py v0.4.8 /path/to/downloads --metadata /path/to/release.json \
   --commit "$REVIEWED_COMMIT" --tag-commit "$RESOLVED_TAG_COMMIT"
 ```
 

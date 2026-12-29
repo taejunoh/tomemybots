@@ -1,6 +1,17 @@
 # ToMeMyBots release notes
 
-## ToMeMyBots v0.4.7 — Offline verification
+## ToMeMyBots v0.4.8 — OpenBot 0.96.9 compatibility
+
+- The [optional runtime patches](enhancements/openbot/README.md) now target [OpenBot 0.96.9](https://github.com/openbot-hub/openbot/tree/60d3e8fad1b308de5e7bd7ee894a781b5f8abc26). They keep outstanding direct replies pending, distinguish questions from final replies and reuse receipts for matching assignments that are still in progress.
+- OpenBot handles local script completion and workflow runs. Keep the existing safeguards for external writes. A retry can still have side effects.
+
+### Upgrade an existing team
+
+[Existing teams](QUICKSTART.md#update-an-existing-team) can keep their profiles, subscriptions, skills and routing. The kit leaves the installed app untouched. Maintainers should use a clean checkout and review the [runtime license](enhancements/openbot/LICENSING.md).
+
+Verify `tomemybots-0.4.8.zip` against `tomemybots-0.4.8.zip.sha256` and the [51 files](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent).
+
+## Historical release · ToMeMyBots v0.4.7 — Offline verification
 
 - Compare [saved routes, preflight evidence and observed model calls](docs/MODEL-AUDIT.md). Missing evidence stays unknown.
 - [Replay a request](docs/RUN-AUDIT.md) to distinguish approvals, outstanding replies, interrupted work, duplicate starts and premature completion. Existing summary records still work.
@@ -14,7 +25,7 @@
 - Keep Standard with a single eligible subscription. The original presets retain their model choices. The planner blocks Design First if either required route lacks capability, effort support or confirmed eligibility without extra spend.
 - Frontend owns routine UI work. Check the rendered result and reserve Design and independent QA for tasks that need them.
 
-### Upgrade an existing team
+### Upgrade to v0.4.6
 
 [Update in place](QUICKSTART.md#update-an-existing-team). Existing settings stay in place unless you explicitly choose a model change. No changes to core skills or the optional OpenBot 0.96.8 source patches are required.
 
