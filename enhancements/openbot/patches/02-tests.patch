@@ -1,8 +1,9 @@
 diff --git a/scripts/plan-continuation-e2e.ts b/scripts/plan-continuation-e2e.ts
-index 5f79f76f..ac84b8eb 100644
+index 47d49b6c..b44a3eaa 100644
 --- a/scripts/plan-continuation-e2e.ts
 +++ b/scripts/plan-continuation-e2e.ts
-@@ -34,10 +34,16 @@ import { idleAgentBrowser as browser } from "./provider-fakes/host";
+@@ -33,12 +33,29 @@ import { readJsonLines } from "./complete-lines";
+ import { idleAgentBrowser as browser } from "./provider-fakes/host";
  import { waitFor } from "./wait-for";
  
  const OUT = resolve(import.meta.dirname, "../.openbot-build/plan-continuation-e2e");
@@ -12,6 +13,8 @@ index 5f79f76f..ac84b8eb 100644
 -const reportFile = join(OUT, shards > 1 ? `report-${shard}.json` : "report.json");
 +// Use the native one-based selector for upstream tests. Never silently accept the old selector.
 +assert.equal(process.env.TOMEMYBOTS_CASES, undefined, "Use --team-only or --shard=i/n");
++const profile = process.env.TOMEMYBOTS_PROFILE;
++assert.ok(!profile || ["batch", "voice", "restart"].includes(profile));
 +const teamOnly = process.argv.includes("--team-only");
 +const selections = process.argv.filter((arg) => arg.startsWith("--shard"));
 +assert.ok(selections.length <= 1 && !(teamOnly && selections.length), "Conflicting test selections");
@@ -19,11 +22,22 @@ index 5f79f76f..ac84b8eb 100644
 +assert.match(selection, /^--shard=[1-9]\d*\/[1-9]\d*$/);
 +const [shard = 1, shards = 1] = selection.slice(8).split("/").map(Number);
 +assert.ok(Number.isSafeInteger(shard) && Number.isSafeInteger(shards) && shard <= shards, "Invalid shard");
-+const reportFile = join(OUT, teamOnly ? "team.json" : shards > 1 ? `report-${shard}.json` : "report.json");
++const reportFile = join(
++  OUT,
++  profile === "voice" || profile === "restart"
++    ? `isolated-${profile}.json`
++    : teamOnly
++      ? "team.json"
++      : shards > 1
++        ? `report-${shard}.json`
++        : "report.json",
++);
  let checkNumber = 0;
  const root = await mkdtemp(join(tmpdir(), "openbot-plan-continuation-"));
  const userData = join(root, "user-data");
-@@ -95,6 +101,7 @@ interface FakeTurn {
+ const home = join(root, "home");
+@@ -100,8 +117,9 @@ interface FakeTurn {
+   compacts?: boolean;
    exits?: boolean;
    refusesStart?: boolean;
    attaches?: string[];
@@ -31,7 +45,9 @@ index 5f79f76f..ac84b8eb 100644
    delayMs?: number;
    holdUntil?: string;
    streams?: string[];
-@@ -166,6 +173,8 @@ const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", f
+   takesSteer?: boolean;
+@@ -173,8 +191,10 @@ const MESSAGE_CHECK = ${JSON.stringify(MESSAGE_CHECK_MARKER)};
+ const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", file: "/fake/.codex/config.toml", profile: null }, version: "1", config: { mcp_servers: {} } }] };
  let buffer = "";
  let threads = 0;
  let turns = 0;
@@ -40,7 +56,9 @@ index 5f79f76f..ac84b8eb 100644
  const waiting = new Map();
  const timers = new Map();
  const scripts = new Map();
-@@ -218,6 +227,13 @@ const finish = (turn) => {
+ process.stdout.on("error", (error) => {
+@@ -225,8 +245,15 @@ const finish = (turn) => {
+   if (turn.script.exits) {
      write({ method: "item/agentMessage/delta", params: { threadId: turn.threadId, turnId: turn.turnId, itemId: item.id, delta: "First part" } });
      return setTimeout(() => process.exit(1), 300);
    }
@@ -54,7 +72,9 @@ index 5f79f76f..ac84b8eb 100644
    if (turn.script.cutOff) {
      if (turn.script.compacts) {
        write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item } });
-@@ -300,7 +316,7 @@ const answer = (message) => {
+       write({ method: "item/started", params: { threadId: turn.threadId, turnId: turn.turnId, item: { type: "contextCompaction", id: "compaction-" + turn.turnId } } });
+@@ -309,9 +336,9 @@ const answer = (message) => {
+   const params = message.params || {};
    switch (message.method) {
      case "initialize": return write({ id: message.id, result: {} });
      case "account/read": return write({ id: message.id, result: { account: { type: "chatgpt", email: "codex@example.com" } } });
@@ -63,7 +83,9 @@ index 5f79f76f..ac84b8eb 100644
      case "model/list": return write({ id: message.id, result: { data: [{ model: "gpt-6-luna", displayName: "GPT-6 Luna" }] } });
      case "plugin/list": return write({ id: message.id, result: { marketplaces: [] } });
      case "config/read": return write({ id: message.id, result: config });
-@@ -336,7 +352,7 @@ const answer = (message) => {
+     case "config/batchWrite": return write({ id: message.id, result: {} });
+@@ -361,9 +388,9 @@ const answer = (message) => {
+         const checked = { threadId: params.threadId, turnId, script: { steps: [], answer } };
          return delayMs ? timers.set(turnId, setTimeout(() => finish(checked), delayMs)) : finish(checked);
        }
        const note = text.includes(NOTE);
@@ -71,12 +93,15 @@ index 5f79f76f..ac84b8eb 100644
 +      if (!note && !limited.delete(params.threadId)) {
          scripts.set(params.threadId, planned(text));
        }
-       const script = (scripts.get(params.threadId) || []).shift() || { steps: [] };
-@@ -393,12 +409,14 @@ process.stdin.on("data", (chunk) => {
+       const script = (scripts.get(params.threadId) || []).shift() || { steps: [], cutOff: failing.has(params.threadId) ? "The model is broken." : undefined };
+       if (script.keepsFailing) failing.add(params.threadId);
+@@ -420,15 +447,17 @@ process.stdin.on("data", (chunk) => {
+ });
+ `;
  
  const report: {
-   checks: { name: string; passed: boolean; detail?: unknown }[];
 +  available: string[];
+   checks: { name: string; passed: boolean; detail?: unknown }[];
    notChecked: string[];
    passed: boolean;
    checkedAt?: string;
@@ -87,21 +112,34 @@ index 5f79f76f..ac84b8eb 100644
    notChecked: [
      'a message sent in the short gap before a continuation starts (the check "a message that waits in the queue stops the continuation and runs next" covers the same rule)',
    ],
-@@ -423,7 +441,8 @@ function earlierStepsOf(checkText: string): string {
+   passed: false,
+@@ -453,9 +482,19 @@ function earlierStepsOf(checkText: string): string {
+   return /<earlier-steps>\n([\s\S]*?)\n<\/earlier-steps>/.exec(checkText)?.[1] ?? "";
  }
  
  async function check(name: string, run: () => Promise<unknown>) {
 -  if (checkNumber++ % shards !== shard - 1) return;
 +  report.available.push(name);
 +  if (name.startsWith("ToMeMyBots:") !== teamOnly || checkNumber++ % shards !== shard - 1) return;
++  // Two upstream fixtures depend on fresh service state. Keep their original shard indices.
++  if (profile) {
++    const group = name.startsWith("a Gemini live voice that takes no early answers")
++      ? "voice"
++      : name.startsWith("an agent with automatic continuation off stops after its reply")
++        ? "restart"
++        : "batch";
++    if (group !== profile) return;
++  }
    const detail = await run();
    report.checks.push({ name, passed: true, detail });
  }
-@@ -593,6 +612,352 @@ const BUILD_TURNS: FakeTurn[] = [
+ 
+@@ -628,8 +667,356 @@ const BUILD_TURNS: FakeTurn[] = [
+ 
  try {
    await runCauseEffect(current.service.initialize());
  
-+  // ToMeMyBots: the finish check waits until every teammate that this user request asked has replied.
++  // Hold each reply until the test opens its gate to control the order of completion.
 +  const ask = (id: string, text: string) => ({
 +    tool: "send_message",
 +    arguments: { recipientAgentIds: [id], expectsReply: true, text },
@@ -293,11 +331,13 @@ index 5f79f76f..ac84b8eb 100644
 +    const active = current.service.listQueue(t.b).deliveries.find((d) => d.status === "running");
 +    assert.ok(active);
 +    assert.equal(current.mailbox.getDelivery(question.id)?.delivery.replyToMessageId, active.messageId);
++    assert.equal(current.mailbox.hasResultFrom(t.b, active.messageId), false);
 +    await open("clar-a");
 +    await reply(t.lead, "Result-clar-a");
 +    assert.deepEqual([t.checks(), t.continues()], [0, 0]);
 +    await open("clar-b");
 +    await reply(t.lead, "Result-clar-b");
++    assert.equal(current.mailbox.hasResultFrom(t.b, active.messageId), true);
 +    await quiet(t.lead, t.a, t.b);
 +    assert.deepEqual([t.checks(), t.continues()], [2, 1]);
 +  });
@@ -450,11 +490,56 @@ index 5f79f76f..ac84b8eb 100644
    await check("a turn with open steps continues once, then the request completes", async () => {
      const agent = await createAgent("Finisher");
      const mark = loggedTurns().length;
-@@ -8072,6 +8437,7 @@ try {
-       return { note: status };
+     const since = current.events.length;
+@@ -4146,9 +4533,13 @@ try {
+     );
+     await waitFor("the queue to end", () => queuesEnded(agentId));
+     assert.equal(current.service.listWaits(agentId).waits.length, 1, "The task keeps its wait open.");
+     const turns = turnsSince(mark);
+-    const first = turns.findIndex((turn) => turn.text.includes(text) && !turn.text.includes("await_event"));
++    // Match the current report, not tool names in the routine or its nested test plan.
++    const first = turns.findIndex((turn) => {
++      const message = turn.text.split("--- current message ---").at(-1) ?? "";
++      return message.replace(/<<PLAN[\s\S]*?PLAN>>/g, "").includes(text);
++    });
+     assert.ok(first >= 0, "The main chat's turn is found.");
+     return turns
+       .slice(first)
+       .filter((turn) => turn.threadId === turns[first]?.threadId)
+@@ -8175,13 +8566,23 @@ try {
+       arguments: { orderId, note: "leave at the door ".repeat(60) },
+       ...outcome,
      });
+     const longInputs = await stepsShown([order(101, { error: "Timed out." }), order(102, { result: "Saved." })]);
++    // A clipped JSON payload cannot be scanned safely. Preserve redaction and the outcome.
++    assert.match(String(longInputs.steps[0]), /^- shop\.update_order with input \[redacted-unscanned\] .*Timed out/);
++    assert.match(String(longInputs.steps[1]), /^- shop\.update_order with input \[redacted-unscanned\] .*Saved/);
++    const shortInputs = await stepsShown([
++      { ...order(101, { error: "Timed out." }), arguments: { orderId: 101, note: "leave" } },
++      { ...order(102, { result: "Saved." }), arguments: { orderId: 102, note: "leave" } },
++    ]);
++    assert.match(
++      String(shortInputs.steps[0]),
++      /^- shop\.update_order with input \{"orderId":101,"note":"leave".*Timed out/,
++    );
+     assert.match(
+-      String(longInputs.steps[0]),
+-      /^- shop\.update_order with input \{"orderId":101,"note":"leave .*Timed out/,
++      String(shortInputs.steps[1]),
++      /^- shop\.update_order with input \{"orderId":102,"note":"leave".*Saved/,
+     );
+-    assert.match(String(longInputs.steps[1]), /^- shop\.update_order with input \{"orderId":102,"note":"leave .*Saved/);
+     const secret = await stepsShown([
+       { namespace: "shop", tool: "sign_in", arguments: { user: "ada", password: "plum-tree-42" }, error: "Refused." },
+     ]);
+     assert.deepEqual(secret.steps, [
+@@ -9295,8 +9696,9 @@ try {
+     await runCauseEffect(current.service.deleteAgent(agent.id));
+     return { shown: shown.length };
+   });
  
 +  assert.ok(report.checks.length > 0, "Empty test selection");
    report.passed = true;
  } catch (error) {
    report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
+   process.exitCode = 1;

@@ -1,12 +1,22 @@
 # ToMeMyBots release notes
 
-## ToMeMyBots v0.5.0 — Decision and delivery checks
+## ToMeMyBots v0.5.1 — OpenBot 0.98.0 compatibility
+
+- Choose [one delegation route](OPERATING-GUIDE.md#choose-one-delegation-route) for each assignment. Keep named owners for implementation, approvals and independent QA. Use an authorized model for a bounded second opinion only.
+- Reconcile queued work and separate threads before replacing a task. Keep existing subscriptions, role assignments and review limits.
+- The [maintainer patches](enhancements/openbot/README.md) use the 0.98.0 mailbox indexes. The patches preserve native usage-limit recovery and wait for unanswered direct requests. The kit does not install host code.
+
+### Upgrade an existing team
+
+[Upgrade an existing team](QUICKSTART.md#update-an-existing-team). Verify `tomemybots-0.5.1.zip` with `tomemybots-0.5.1.zip.sha256` and the [inventory of 57 files](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent).
+
+## Historical release · ToMeMyBots v0.5.0 — Decision and delivery checks
 
 - Compare open choices with an explicit principle, target and disconfirming test. Keep fixed work on the shortest applicable path.
 - [Check integration and finish evidence](docs/DELIVERY-GATE.md) against the same candidate. Hold stale proofs, unresolved receipts and duplicate assignments.
 - [Review blind comparisons and ABBA runs](docs/EVIDENCE-CHECK.md) offline. Neither tool runs models or writes to OpenBot.
 
-### Upgrade an existing team
+### Previous team upgrade
 
 [Compare local guidance before updating](QUICKSTART.md#update-an-existing-team). The optional source patches remain pinned to OpenBot 0.96.9. Preserve existing model settings and permissions. Verify `tomemybots-0.5.0.zip` against `tomemybots-0.5.0.zip.sha256` and the [57 files](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent).
 

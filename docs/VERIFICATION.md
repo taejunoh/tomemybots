@@ -33,14 +33,14 @@ For each case record the source revision, anonymous variant, viewport, browser, 
 Use a trusted checkout and Python 3.11+. The explicit file list in QUICKSTART.md defines the kit. Review that list before building. Use a fresh directory outside the repository on a local volume.
 
 ```sh
-python3 -B release_check.py v0.5.0 /path/to/new-kit --build
-python3 -B release_check.py v0.5.0 /path/to/new-kit
+python3 -B release_check.py v0.5.1 /path/to/new-kit --build
+python3 -B release_check.py v0.5.1 /path/to/new-kit
 ```
 
 For a published release, check out the expected commit independently. Save the GitHub release JSON and both downloaded assets. Resolve the tag to its commit, including annotated tags. Supply the two full commit IDs from independent checks.
 
 ```sh
-python3 -B release_check.py v0.5.0 /path/to/downloads --metadata /path/to/release.json \
+python3 -B release_check.py v0.5.1 /path/to/downloads --metadata /path/to/release.json \
   --commit "$REVIEWED_COMMIT" --tag-commit "$RESOLVED_TAG_COMMIT"
 ```
 
@@ -53,8 +53,8 @@ Optionally pass `--status-readme /path/to/status.md` with the published tag to f
 Maintainers can run the repository-only `release_record.py` with two trusted local release tags. It compares the actual kit inventories, validates the source patch manifests and host pins, and writes a fresh private folder outside the checkout. It never fetches, publishes, edits an internal repository or updates an installed team. Use the local example for a tagged candidate. For untagged work use the build check above.
 
 ```sh
-python3 -B release_record.py v0.4.9 v0.5.0 /path/to/fresh-record --run-reviewed-tests
-python3 -B release_record.py v0.4.9 v0.5.0 /path/to/fresh-public-record \
+python3 -B release_record.py v0.5.0 v0.5.1 /path/to/fresh-record --run-reviewed-tests
+python3 -B release_record.py v0.5.0 v0.5.1 /path/to/fresh-public-record \
   --downloads /path/to/downloads --metadata /path/to/release.json \
   --commit "$REVIEWED_COMMIT" --run-reviewed-tests
 ```
