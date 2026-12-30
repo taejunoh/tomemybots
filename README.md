@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="QUICKSTART.md#update-an-existing-team"><img src="docs/readme/start.svg" height="44" alt="Get started"></a>&nbsp;
-  <a href="https://github.com/taejunoh/tomemybots/releases/download/v0.4.9/tomemybots-0.4.9.zip"><img src="docs/readme/download.svg" height="44" alt="Download ToMeMyBots ZIP for v0.4.9"></a>
+  <a href="https://github.com/taejunoh/tomemybots/releases/download/v0.5.0/tomemybots-0.5.0.zip"><img src="docs/readme/download.svg" height="44" alt="Download ToMeMyBots ZIP for v0.5.0"></a>
 </p>
 
 <p align="center">
@@ -38,8 +38,8 @@ Keep your current OpenBot app, account and team. ToMeMyBots brings the Enhanced 
 **Already have a team?** Paste this request into your existing lead’s direct chat. For a reviewed local kit, point the agent to that folder instead of the release.
 
 ```text
-Update my existing team in place using ToMeMyBots v0.4.9.
-https://github.com/taejunoh/tomemybots/releases/tag/v0.4.9
+Update my existing team in place using ToMeMyBots v0.5.0.
+https://github.com/taejunoh/tomemybots/releases/tag/v0.5.0
 Follow the tagged Quick Start archive checks. Back up the affected
 instructions and skills, compare them with my current setup, and apply
 only authorized differences. Preserve my agents, chats, channels,
@@ -52,7 +52,7 @@ any limits. Do not install software or patch OpenBot.
 
 The [optional source patches](enhancements/openbot/README.md) target OpenBot 0.96.9. Existing teams on the official app can keep their current setup. Only a compatible host can enforce runtime checks. Installing skills alone cannot change OpenBot’s completion engine.
 
-For a manual install, download the [matching SHA-256 file](https://github.com/taejunoh/tomemybots/releases/download/v0.4.9/tomemybots-0.4.9.zip.sha256) and [verify the archive](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent) before extracting it.
+For a manual install, download the [matching SHA-256 file](https://github.com/taejunoh/tomemybots/releases/download/v0.5.0/tomemybots-0.5.0.zip.sha256) and [verify the archive](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent) before extracting it.
 
 Already have a team? [Compare your setup before upgrading](RELEASE-NOTES.md#upgrade-an-existing-team).
 
@@ -127,7 +127,7 @@ Required approvals remain in force. See [what was tested](OPERATING-GUIDE.md#rec
 
 [Search RepoFinch](optional/README.md) for up to three skill repositories by keyword, category, seven-day growth or total GitHub stars. Search terms stay out of the catalog request. The helper only returns candidates. You decide whether to review or install any of them.
 
-The [v0.4.9 ToMeMyBots ZIP](https://github.com/taejunoh/tomemybots/releases/download/v0.4.9/tomemybots-0.4.9.zip) includes this add-on under `optional/`. Guided Bootstrap registers only the three core skills after approval. [Enable RepoFinch for one agent](optional/README.md#install-for-one-agent) if you want discovery.
+The [v0.5.0 ToMeMyBots ZIP](https://github.com/taejunoh/tomemybots/releases/download/v0.5.0/tomemybots-0.5.0.zip) includes this add-on under `optional/`. Guided Bootstrap registers only the three core skills after approval. [Enable RepoFinch for one agent](optional/README.md#install-for-one-agent) if you want discovery.
 
 Try the helper from the verified kit with Python 3.11+ before enabling it for an agent.
 
@@ -139,6 +139,8 @@ This fetches the public catalog and ranks matches locally by seven-day star grow
 
 ## Verification
 
+Use the [decision guide](OPERATING-GUIDE.md#decide-before-expanding-work) for open choices. For parallel delivery, [check a proposed write and its final evidence](docs/DELIVERY-GATE.md). [Compare blinded outcomes and time or memory changes](docs/EVIDENCE-CHECK.md) when a decision depends on them. All checks use supplied data offline. No host hooks or automatic approvals.
+
 [Review five ordinary requests](docs/RUN-AUDIT.md#review-five-real-requests) to compare interventions, delegated work and UI results by model. The offline audit separates missing measurements from confirmed zeros. Track external blockers separately from approvals and pending replies.
 
 - [Compare saved models and observed calls](docs/MODEL-AUDIT.md) before attributing results to a model.
@@ -149,7 +151,7 @@ When you want intervention counts, [reconcile the team’s observations offline]
 
 Read back the changed instructions, installed skill revisions and enabled states. Check that unrelated settings stayed intact. During the next authorized assignment, distinguish observed replies and duplicate avoidance from native enforcement. Record any manual resume separately.
 
-Run `python3 -B -m unittest -v test_plan test_run_audit test_model_audit test_policy_check test_release_check` for the planner, handoff instructions and audit and `python3 -B -m unittest discover -s optional -p "test_repofinch.py" -v` for offline discovery checks. Planner success grants no installation authority.
+Run `python3 -B -m unittest -v test_plan test_run_audit test_model_audit test_policy_check test_release_check test_delivery_gate test_evidence_check` for the planner, handoff instructions and audit and `python3 -B -m unittest discover -s optional -p "test_repofinch.py" -v` for offline discovery checks. Planner success grants no installation authority.
 
 **Historical result · v0.2.1 on OpenBot 0.92.0.** An [isolated backend test](RELEASE-NOTES.md#isolated-backend-test) confirmed that all 10 agents, 3 sections, 2 channels and 3 core skills persisted after reopening the database. RepoFinch was absent by default. After installation on the Founder Interface alone, its helper returned three results from the live catalog. The test used backend modules directly and did not exercise desktop setup or model-driven handoffs.
 

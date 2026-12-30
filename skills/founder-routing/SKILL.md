@@ -11,6 +11,8 @@ description: Use when a founder asks for analysis, assigns an objective, changes
 4. On interruption, inspect the assignment, approvals, candidate, completed checks, active work and outstanding action. Resume missing work only. Confirm a required successor actually started before assuming the handoff succeeded. Share only the authorized project, task, allowed actions, exclusions and evidence needed by that recipient. Keep the original owner responsible until required replies and checks arrive. A progress update leaves the assignment open.
 5. Return one result with applicable evidence, remaining risks and any unmet requirement. Close after required checks and designated acceptance. Leave optional ideas outside the task. Never commission new work from suggestions or reopen a completed assignment for them.
 
+For an open project decision only, name the tradeoff, hard limits and the outcome that would reverse your choice. Compare the current approach and smallest alternative under the same conditions. Use the cheapest authorized falsification test with an observable success and stop rule. Distinguish measurements from estimates. Skip this decision step for fixed instructions and status checks.
+
 ## Handoff checks
 
 A worker’s done status covers its assignment only. Confirm successful test exits and required independent replies for the same candidate before closing. For workflow audits, count platform requests once by ID through cleanup and reporting. Separate user decisions, confirmed clicks, manual resumes, interruptions and retries. Report missing counts as unknown.

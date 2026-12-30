@@ -1,4 +1,4 @@
-# ToMeMyBots runtime · v0.4.9
+# ToMeMyBots runtime · v0.5.0
 
 [Team guide](../../README.md) · [Existing team upgrade](../../RELEASE-NOTES.md#upgrade-an-existing-team) · [License](LICENSING.md) · [Notices](NOTICE)
 

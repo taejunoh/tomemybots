@@ -7,7 +7,7 @@ import unittest
 import release_check as rc
 
 ROOT = Path(__file__).resolve().parent
-TAG = "v0.4.9"
+TAG = "v0.5.0"
 
 
 class ReleaseCheck(unittest.TestCase):
@@ -48,7 +48,7 @@ class ReleaseCheck(unittest.TestCase):
             guide = root / "QUICKSTART.md"
             original = guide.read_text()
             for altered in (original.replace("BOOTSTRAP.md", "../BOOTSTRAP.md"),
-                            original.replace("tomemybots-0.4.9.zip", "tomemybots-0.4.7.zip")):
+                            original.replace("tomemybots-0.5.0.zip", "tomemybots-0.4.7.zip")):
                 guide.write_text(altered)
                 with self.assertRaises(ValueError):
                     rc.inventory(root, TAG)
@@ -56,7 +56,7 @@ class ReleaseCheck(unittest.TestCase):
     def test_current_release_summary(self):
         link = f"[{TAG}](https://github.com/taejunoh/tomemybots/releases/tag/{TAG})"
         rc.check_status("# Product\n\n## Current\n" + link + "\n## History\nv0.4.7 is a candidate", TAG)
-        for text in (link + "\nv0.4.9은 로컬 후보입니다.", link + "\nv0.4.9 is a local candidate", "old"):
+        for text in (link + "\nv0.5.0은 로컬 후보입니다.", link + "\nv0.5.0 is a local candidate", "old"):
             with self.assertRaises(ValueError):
                 rc.check_status("# Product\n" + text, TAG)
 

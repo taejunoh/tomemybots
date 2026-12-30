@@ -1,12 +1,22 @@
 # ToMeMyBots release notes
 
-## ToMeMyBots v0.4.9 — Five-request audits and release records
+## ToMeMyBots v0.5.0 — Decision and delivery checks
+
+- Compare open choices with an explicit principle, target and disconfirming test. Keep fixed work on the shortest applicable path.
+- [Check integration and finish evidence](docs/DELIVERY-GATE.md) against the same candidate. Hold stale proofs, unresolved receipts and duplicate assignments.
+- [Review blind comparisons and ABBA runs](docs/EVIDENCE-CHECK.md) offline. Neither tool runs models or writes to OpenBot.
+
+### Upgrade an existing team
+
+[Compare local guidance before updating](QUICKSTART.md#update-an-existing-team). The optional source patches remain pinned to OpenBot 0.96.9. Preserve existing model settings and permissions. Verify `tomemybots-0.5.0.zip` against `tomemybots-0.5.0.zip.sha256` and the [57 files](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent).
+
+## Historical release · ToMeMyBots v0.4.9 — Five-request audits and release records
 
 - [Review five requests](docs/RUN-AUDIT.md#review-five-real-requests) with `run_audit.py --sample`. Compare user interventions, accepted assignments and UI checks by model using anonymized observations.
 - Distinguish external blockers from pending approvals and delegated replies. A retry cannot clear an external blocker. These offline checks do not control the running app.
 - Maintainers can [compare two tags and draft private release records](docs/VERIFICATION.md#prepare-a-private-release-record) using the repository-only `release_record.py`.
 
-### Upgrade an existing team
+### Previous kit refresh
 
 [Refresh the kit and audit references](QUICKSTART.md#update-an-existing-team) for the new checks. Existing roles, model defaults, skills and OpenBot 0.96.9 source patches are unchanged. Verify `tomemybots-0.4.9.zip` against `tomemybots-0.4.9.zip.sha256` and the [51 files](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent).
 

@@ -2,6 +2,29 @@
 
 The [team blueprint](standard.json) defines roles, instructions and relationships. The listed skills supply procedures at the point of use. Apply the blueprint's workspace-only access, Computer Use off, routines and integrations off, and zero additional API spend. Approve native actions in their supported human-origin surfaces. Keep a reusable skill revision separate from a one-time task decision.
 
+## Decide before expanding work
+
+For an open choice, use one short entry in the existing project record. For fixed requests, continue directly to delivery. Avoid adding reviewers or research just to fill fields.
+
+| Decision | Record |
+| --- | --- |
+| Principle | Which outcome wins when goals conflict, what is forbidden, and when an exception needs a person |
+| Goal | Baseline, target, population and time window, plus the quality or cost that must stay within bounds |
+| Evidence | Compare the current approach with the smallest reversible alternative under matched conditions. Label observations, estimates and missing inputs separately |
+| Decision | State the least costly authorized test that could change the choice, a stop condition and who owns any reserved action |
+
+For example, a faster import that loses records on interruption fails a preservation requirement. Replay both versions on the same fixture, interrupt at a fixed write boundary and compare recovered IDs with an uninterrupted run. Stop at the first lost record. A laptop timing alone cannot settle the decision.
+
+## Integrate one candidate
+
+For parallel work, the owner names one integrator. Give each contributor disjoint files. Serialize shared writes and recheck the base after each change. If the base moves, reconcile the affected work and verify its new digest. Check each change and the assembled result. Isolate a failing change before advancing independent work. Retain existing branch protections, review requirements and release approvals.
+
+At the earliest applicable checkpoint run the [offline preflight](docs/DELIVERY-GATE.md) before integration and the finish check before reporting success. Use a trusted local runner only within existing authority. Otherwise apply the documented checks manually and disclose the missing automation. Missing proof holds only the affected step. Do not repeat passing work for the same candidate. The tool checks the supplied record when invoked. OpenBot does not invoke it automatically.
+
+For consequential fixes, show that a targeted failure breaks the test and the clean case passes again. Replay ordering bugs with fixed event sequences and nearby valid orders. For a performance claim, use [interleaved measurements](docs/EVIDENCE-CHECK.md#check-time-and-peak-memory) with limits chosen before the run.
+
+For a changed skill, compare independent blind outputs in both orders with a simple control. Remove a rule only if the shorter variant preserves the original safeguard and demonstrates a benefit. Hold regressions, missing evidence and inconclusive comparisons. For a genuinely uncertain high-risk choice, compare two independently produced alternatives only if both routes are authorized and available within budget. Keep approval, QA and integration separate. [Compare the evidence](docs/EVIDENCE-CHECK.md) without adding this process to routine work.
+
 ## Choose a delivery path
 
 Use the original request as the record when it already gives the outcome, owner, observable checks, boundaries and any designated acceptor. Pick the smallest path that covers the risk. The planner proposes setup. These are operating instructions for the team, with no automatic dispatch or enforced limits.
@@ -64,7 +87,7 @@ Routines stay off by default. If the user separately authorized a one-time check
 
 In a separate long-running trial, a worker scheduled a single check on an existing run. After 32 minutes of local observation, the worker collected the result and replied to the original owner. The owner verified the evidence and closed the assignment without a manual restart. This required both the scheduled check and delivery of the reply. It does not establish recovery after a crash or sleep.
 
-In every team, check the active assignment and required replies before continuing. The [source patch](enhancements/openbot/README.md) is for maintainers and does not change the official app. The earlier trials do not prove unattended recovery for v0.4.9.
+In every team, check the active assignment and required replies before continuing. The [source patch](enhancements/openbot/README.md) is for maintainers and does not change the official app. The earlier trials do not prove unattended recovery for v0.5.0.
 
 If the last teammate stops or is removed after an earlier reply, check whether the owner received a new turn. On return, check for an overall cancellation first. If the request is still active, reconcile the missing evidence once. Preserve independent checks. Reassign only unfinished work within scope, or report the specific gap if recovery needs a new decision.
 
@@ -106,7 +129,7 @@ Use the direct conversation plus Product and Delivery as the initial architectur
 
 For existing teams, [compare and update only approved changes](QUICKSTART.md#update-an-existing-team). Skip equivalent skills. The registration steps below apply to new team setup.
 
-Keep the three core skill folders under `skills/` inside the ToMeMyBots kit in the bootstrap agent's own approved workspace. From its approved direct conversation, register each of those three folders with `openbot.create_skill`. Set `sourcePath` to the skill folder relative to the **agent workspace root**. For a nested kit, use `tomemybots-0.4.9/skills/<slug>` or the actual folder prefix. For a kit at the workspace root, use `skills/<slug>`. Pass the folder containing `SKILL.md` and use no separate copy of the skills. Record the returned skill ID and revision. Use `openbot.install_local_skill` with that ID, exact revision and target agent. Read back the installed skill in the target's Skills panel or agent configuration. If registration succeeded and installation failed, retry only the installation using the saved ID and revision. The local workflow may also enable a newly registered skill on the registering agent. Record that side effect in the proposal and readback. If a name already exists, stop and compare the contents and observed revision before reusing it. Use the Skills panel and native tagging where supported to locate the exact installed skill. Preserve the install readback and evidence of the skill being invoked and applied. A mention in a chat message alone is insufficient.
+Keep the three core skill folders under `skills/` inside the ToMeMyBots kit in the bootstrap agent's own approved workspace. From its approved direct conversation, register each of those three folders with `openbot.create_skill`. Set `sourcePath` to the skill folder relative to the **agent workspace root**. For a nested kit, use `tomemybots-0.5.0/skills/<slug>` or the actual folder prefix. For a kit at the workspace root, use `skills/<slug>`. Pass the folder containing `SKILL.md` and use no separate copy of the skills. Record the returned skill ID and revision. Use `openbot.install_local_skill` with that ID, exact revision and target agent. Read back the installed skill in the target's Skills panel or agent configuration. If registration succeeded and installation failed, retry only the installation using the saved ID and revision. The local workflow may also enable a newly registered skill on the registering agent. Record that side effect in the proposal and readback. If a name already exists, stop and compare the contents and observed revision before reusing it. Use the Skills panel and native tagging where supported to locate the exact installed skill. Preserve the install readback and evidence of the skill being invoked and applied. A mention in a chat message alone is insufficient.
 
 ### Optional discovery
 
