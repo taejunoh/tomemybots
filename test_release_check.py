@@ -7,20 +7,20 @@ import unittest
 import release_check as rc
 
 ROOT = Path(__file__).resolve().parent
-TAG = "v0.5.1"
+TAG = "v0.5.2"
 
 
 class ReleaseCheck(unittest.TestCase):
     def test_runtime_target_and_patch_inventory(self):
         runtime = ROOT / "enhancements/openbot"
         manager = (runtime / "manage.py").read_text(encoding="utf8")
-        pin = "10a08d151cc98d05612c563f514c856917c31a94"
+        pin = "1965d95f88ef7f734eebad4b3f8a8f84713027f1"
         self.assertIn(f'PIN = "{pin}"', manager)
-        self.assertIn("OpenBot 0.98.0", manager)
+        self.assertIn("OpenBot 0.98.1", manager)
         for path in (runtime / "README.md", ROOT / "REFERENCES.md", ROOT / "OPERATING-GUIDE.md"):
             text = path.read_text(encoding="utf8")
             self.assertIn(pin, text)
-            self.assertIn("OpenBot 0.98.0", text)
+            self.assertIn("OpenBot 0.98.1", text)
         patches = json.loads((runtime / "manifest.json").read_text(encoding="utf8"))["patches"]
         names = [name.removeprefix("enhancements/openbot/") for name in rc.inventory(ROOT, TAG)
                  if name.startswith("enhancements/openbot/patches/")]
@@ -48,7 +48,7 @@ class ReleaseCheck(unittest.TestCase):
             guide = root / "QUICKSTART.md"
             original = guide.read_text()
             for altered in (original.replace("BOOTSTRAP.md", "../BOOTSTRAP.md"),
-                            original.replace("tomemybots-0.5.1.zip", "tomemybots-0.4.7.zip")):
+                            original.replace("tomemybots-0.5.2.zip", "tomemybots-0.4.7.zip")):
                 guide.write_text(altered)
                 with self.assertRaises(ValueError):
                     rc.inventory(root, TAG)
@@ -56,7 +56,7 @@ class ReleaseCheck(unittest.TestCase):
     def test_current_release_summary(self):
         link = f"[{TAG}](https://github.com/taejunoh/tomemybots/releases/tag/{TAG})"
         rc.check_status("# Product\n\n## Current\n" + link + "\n## History\nv0.4.7 is a candidate", TAG)
-        for text in (link + "\nv0.5.1은 로컬 후보입니다.", link + "\nv0.5.1 is a local candidate", "old"):
+        for text in (link + "\nv0.5.2은 로컬 후보입니다.", link + "\nv0.5.2 is a local candidate", "old"):
             with self.assertRaises(ValueError):
                 rc.check_status("# Product\n" + text, TAG)
 

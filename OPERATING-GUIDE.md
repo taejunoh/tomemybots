@@ -87,7 +87,7 @@ Routines stay off by default. If the user separately authorized a one-time check
 
 In a separate long-running trial, a worker scheduled a single check on an existing run. After 32 minutes of local observation, the worker collected the result and replied to the original owner. The owner verified the evidence and closed the assignment without a manual restart. This required both the scheduled check and delivery of the reply. It does not establish recovery after a crash or sleep.
 
-In every team, check the active assignment and required replies before continuing. The [source patch](enhancements/openbot/README.md) is for maintainers and does not change the official app. The earlier trials do not prove unattended recovery for v0.5.1.
+In every team, check the active assignment and required replies before continuing. The [source patch](enhancements/openbot/README.md) is for maintainers and does not change the official app. The earlier trials do not prove unattended recovery for v0.5.2.
 
 If the last teammate stops or is removed after an earlier reply, check whether the owner received a new turn. On return, check for an overall cancellation first. If the request is still active, reconcile the missing evidence once. Preserve independent checks. Reassign only unfinished work within scope, or report the specific gap if recovery needs a new decision.
 
@@ -129,7 +129,7 @@ Use the direct conversation plus Product and Delivery as the initial architectur
 
 For existing teams, [compare and update only approved changes](QUICKSTART.md#update-an-existing-team). Skip equivalent skills. The registration steps below apply to new team setup.
 
-Keep the three core skill folders under `skills/` inside the ToMeMyBots kit in the bootstrap agent's own approved workspace. From its approved direct conversation, register each of those three folders with `openbot.create_skill`. Set `sourcePath` to the skill folder relative to the **agent workspace root**. For a nested kit, use `tomemybots-0.5.1/skills/<slug>` or the actual folder prefix. For a kit at the workspace root, use `skills/<slug>`. Pass the folder containing `SKILL.md` and use no separate copy of the skills. Record the returned skill ID and revision. Use `openbot.install_local_skill` with that ID, exact revision and target agent. Read back the installed skill in the target's Skills panel or agent configuration. If registration succeeded and installation failed, retry only the installation using the saved ID and revision. The local workflow may also enable a newly registered skill on the registering agent. Record that side effect in the proposal and readback. If a name already exists, stop and compare the contents and observed revision before reusing it. Use the Skills panel and native tagging where supported to locate the exact installed skill. Preserve the install readback and evidence of the skill being invoked and applied. A mention in a chat message alone is insufficient.
+Keep the three core skill folders under `skills/` inside the ToMeMyBots kit in the bootstrap agent's own approved workspace. From its approved direct conversation, register each of those three folders with `openbot.create_skill`. Set `sourcePath` to the skill folder relative to the **agent workspace root**. For a nested kit, use `tomemybots-0.5.2/skills/<slug>` or the actual folder prefix. For a kit at the workspace root, use `skills/<slug>`. Pass the folder containing `SKILL.md` and use no separate copy of the skills. Record the returned skill ID and revision. Use `openbot.install_local_skill` with that ID, exact revision and target agent. Read back the installed skill in the target's Skills panel or agent configuration. If registration succeeded and installation failed, retry only the installation using the saved ID and revision. The local workflow may also enable a newly registered skill on the registering agent. Record that side effect in the proposal and readback. If a name already exists, stop and compare the contents and observed revision before reusing it. Use the Skills panel and native tagging where supported to locate the exact installed skill. Preserve the install readback and evidence of the skill being invoked and applied. A mention in a chat message alone is insufficient.
 
 ### Optional discovery
 
@@ -168,11 +168,13 @@ First match project, step, revision and expected evidence to active work. Use on
 | A named teammate, files, a separate owner or independent QA | Use `send_message` with the required reply. | Match the final result to the original receipt and revision. |
 | A short, advisory comparison that can change a decision | Only where authorized and available, use `delegate_task` with `tools: false` and the research or review role. | Read the returned text in the same turn. It does not satisfy a named review, approval or QA requirement. |
 
-Before a [model delegation](https://github.com/openbot-hub/openbot/pull/44208), verify the provider, account, model, effort, permitted data and existing subscription. Another provider may use another account. Keep automatic switching off. Use only approved inputs. Do not pass credentials, imply tool access or add review rounds. If access or cost is unclear, keep the current route.
+Before a [model delegation](https://github.com/openbot-hub/openbot/pull/44208), verify the provider, account, model, effort, permitted data and existing subscription. Another provider may use another account. Keep automatic switching off. Use only approved inputs. The account selector for background tasks does not add an account field to `delegate_task`. Do not pass credentials, imply tool access or add review rounds. If access or cost is unclear, keep the current route.
 
 If a bounded call reports that it is running and asks for retrieval, keep the same agent, thread, turn and exact arguments. Changing a title, changing turns or repeating a consumed result can start another job. Never race a named teammate against the same assignment. On timeout, cancellation or an unknown result, reconcile the original execution before replacement. An advisory result cannot resume an unrelated user request.
 
 ## Native handoffs and waits
+
+On OpenBot 0.98.1, a thread can use its own model for the [finish check](https://github.com/openbot-hub/openbot/pull/46377). If that model cannot run the check, the host can use the agent’s model. This does not change your backup policy. Record the actual model only if you have evidence. A check on a different model does not authorize a new assignment or another account.
 
 Use the tools the current host exposes. Keep the work record in the original project and check cancellation, authority and candidate revision on every return.
 
@@ -184,7 +186,7 @@ Use the tools the current host exposes. Keep the work record in the original pro
 
 A queued reply is pending, even if chat history has not caught up. If a teammate delegates again, wait for the result to come back through that teammate. For separate assignments, reconcile each required reply with its original request. A clarification keeps the corresponding assignment open. Continue independent work while waiting. Never resend work solely because a reply is not visible yet.
 
-These instructions guide agent behavior. The host controls scheduling and completion checks. OpenBot 0.98.0 can reuse the receipt for identical sends within one turn. The [native message key](https://github.com/openbot-hub/openbot/blob/10a08d151cc98d05612c563f514c856917c31a94/src/backend/agent/tool-call-idempotency.ts#L20-L29) includes the turn ID. A later turn can send the same text again. Check the existing receipt and active work before any retry and use the destination service's idempotency controls for side effects.
+These instructions guide agent behavior. The host controls scheduling and completion checks. OpenBot 0.98.1 can reuse the receipt for identical sends within one turn. The [native message key](https://github.com/openbot-hub/openbot/blob/1965d95f88ef7f734eebad4b3f8a8f84713027f1/src/backend/agent/tool-call-idempotency.ts#L20-L29) includes the turn ID. A later turn can send the same text again. Check the existing receipt and active work before any retry and use the destination service's idempotency controls for side effects.
 
 ### Keep projects and follow-ups separate
 

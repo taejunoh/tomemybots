@@ -1,8 +1,8 @@
 diff --git a/src/backend/agent/openbot-tool-router.ts b/src/backend/agent/openbot-tool-router.ts
-index 91ec40a4..54eed14c 100644
+index a73f6fdb..df1f920c 100644
 --- a/src/backend/agent/openbot-tool-router.ts
 +++ b/src/backend/agent/openbot-tool-router.ts
-@@ -6525,8 +6525,36 @@ export class OpenBotToolRouter {
+@@ -6660,8 +6660,36 @@ export class OpenBotToolRouter {
          replyTo && !answersThread && threadAgentId !== undefined && recipientValues.length === 1
            ? this.#mailbox.threadStartedInTeammate(senderAgentId, replyTo, threadAgentId)
            : null;
@@ -40,10 +40,10 @@ index 91ec40a4..54eed14c 100644
        const fileVersions = yield* sentFileVersions(sourcePaths);
        const messageKey = this.#messageSendKey(params, senderAgentId, {
 diff --git a/src/backend/agent/turn-lifecycle.ts b/src/backend/agent/turn-lifecycle.ts
-index 90db8877..569e09fe 100644
+index f14c3b5c..99e1be72 100644
 --- a/src/backend/agent/turn-lifecycle.ts
 +++ b/src/backend/agent/turn-lifecycle.ts
-@@ -2246,8 +2246,13 @@ export class TurnLifecycle {
+@@ -2257,8 +2257,13 @@ export class TurnLifecycle {
        logger.warn("The read mark of a teammate's turn did not move.", { agentId, turnId, error });
      }
    }
@@ -57,7 +57,7 @@ index 90db8877..569e09fe 100644
      return (
        outcome === "completed" &&
        deliveries[0]?.delivery.sender.kind === "agent" &&
-@@ -7249,8 +7254,12 @@ export class TurnLifecycle {
+@@ -7282,8 +7287,12 @@ export class TurnLifecycle {
            routineDelivery = this.#mailbox.routineDeliveryOfTurns(agentId, running.continues, laneTaskId, true)?.delivery
              .id;
        }
@@ -70,7 +70,7 @@ index 90db8877..569e09fe 100644
          outcome === "completed" &&
          this.#continuesAlone(agentId) &&
          !userDeclined &&
-@@ -7260,8 +7269,10 @@ export class TurnLifecycle {
+@@ -7293,8 +7302,10 @@ export class TurnLifecycle {
          !channelTurn &&
          !this.#onlyWelcomed(snapshot, turnId, deliveries, trace) &&
          (!taskTurn || laneTaskId !== null) &&
@@ -81,7 +81,7 @@ index 90db8877..569e09fe 100644
          !this.#hooks.briefedTaskWorks(agentId, laneTaskId, requestTurns) &&
          !this.#hooks.workflowRunWorks(agentId, laneTaskId, requestTurns) &&
          !this.#onlyRepliesToWaitedRequest(agentId, deliveries);
-@@ -7292,12 +7303,8 @@ export class TurnLifecycle {
+@@ -7325,12 +7336,8 @@ export class TurnLifecycle {
        const awaitsEarlierRequest =
          continueMode !== "no" &&
          (this.#otherRequestWorkOpen(agentId, laneTaskId) ||
@@ -95,7 +95,7 @@ index 90db8877..569e09fe 100644
          continueMode === "no"
            ? null
 diff --git a/src/backend/mailbox-store.ts b/src/backend/mailbox-store.ts
-index 3b7afd5c..69341351 100644
+index 17c12204..913c7213 100644
 --- a/src/backend/mailbox-store.ts
 +++ b/src/backend/mailbox-store.ts
 @@ -75,8 +75,9 @@ const MAX_ATTACHMENTS = INPUT_LIMITS.messageAttachments;
@@ -108,7 +108,7 @@ index 3b7afd5c..69341351 100644
  const LIMIT_WAIT_NOTE_END = "Do not send the request again. This note needs no reply.";
  export const AUTO_RESULT_KEY_PREFIX = "auto-result:";
  export const MESSAGE_TASK_KEY_PREFIX = "message-task:";
-@@ -1951,22 +1952,32 @@ export class MailboxStore {
+@@ -1952,22 +1953,32 @@ export class MailboxStore {
        )
      );
    }
@@ -144,7 +144,7 @@ index 3b7afd5c..69341351 100644
      }
      const holders = this.#requestHolders();
      for (const key of holders.keys()) {
-@@ -1976,9 +1987,12 @@ export class MailboxStore {
+@@ -1977,9 +1988,12 @@ export class MailboxStore {
        const requestId = key.slice(split + 1);
        if (!matchesRequest(messages.get(requestId))) continue;
        if (
@@ -158,7 +158,7 @@ index 3b7afd5c..69341351 100644
          this.heldByTask(recipientAgentId, requestId, undefined, holders)
        )
          return true;
-@@ -2000,8 +2014,58 @@ export class MailboxStore {
+@@ -2001,8 +2015,58 @@ export class MailboxStore {
        return request !== undefined && turnIds.has(sourceTurnIds.get(request.id) ?? "");
      });
    }
@@ -217,7 +217,7 @@ index 3b7afd5c..69341351 100644
      const messages = this.#messagesById();
      const matchesRequest = (request: StoredMessage | undefined): request is StoredMessage =>
        request?.sender.kind === "agent" &&
-@@ -4103,9 +4167,13 @@ export class MailboxStore {
+@@ -4155,9 +4219,13 @@ export class MailboxStore {
    }
  
    answersRequestOf(agentId: string, messageId: string): boolean {
@@ -232,7 +232,7 @@ index 3b7afd5c..69341351 100644
  
    userRequestOfReply(agentId: string, messageId: string, briefs?: ReportBriefs): DeliveryContext | null {
      return this.userRequestsOfReply(agentId, messageId, briefs)[0] ?? null;
-@@ -4205,9 +4273,29 @@ export class MailboxStore {
+@@ -4257,9 +4325,29 @@ export class MailboxStore {
      const message = this.#messageById(messageId);
      if (!message) return null;
      if (!isAnswer(message)) return briefs?.turnOfReport(messageId) ?? null;
@@ -263,7 +263,7 @@ index 3b7afd5c..69341351 100644
  
    #userRequestsOfTurn(
      agentId: string,
-@@ -4411,10 +4499,11 @@ export class MailboxStore {
+@@ -4463,10 +4551,11 @@ export class MailboxStore {
      return undefined;
    }
  
@@ -276,7 +276,7 @@ index 3b7afd5c..69341351 100644
        !this.#continuesAfterInterimReply(agentId, messageId)
      );
    }
-@@ -4464,9 +4553,9 @@ export class MailboxStore {
+@@ -4516,9 +4605,9 @@ export class MailboxStore {
    hasOwnReplyFrom(deliveryId: string): boolean {
      const delivery = this.#deliveryById(deliveryId);
      if (!delivery?.turnId) return false;
@@ -287,7 +287,7 @@ index 3b7afd5c..69341351 100644
      if (replies.length === 0) return false;
      const turnIds = new Set([delivery.turnId, ...(delivery.resumeAfterUsageLimit?.previousTurnIds ?? [])]);
      const { keysByMessageId } = this.#idempotencyIndex();
-@@ -4525,8 +4614,33 @@ export class MailboxStore {
+@@ -4577,8 +4666,33 @@ export class MailboxStore {
        (turnId) => this.#state.idempotency[`${AUTO_RESULT_KEY_PREFIX}${turnId}:${delivery.messageId}`] !== undefined,
      );
    }
@@ -321,7 +321,7 @@ index 3b7afd5c..69341351 100644
      this: MailboxStore,
      deliveryId: string,
      taskOpen: (taskId: string) => boolean,
-@@ -4540,11 +4654,20 @@ export class MailboxStore {
+@@ -4592,11 +4706,20 @@ export class MailboxStore {
    ): Effect.fn.Return<string[], StoredStateFailure> {
      const delivery = this.#deliveryById(deliveryId);
      const request = delivery && this.#messageById(handedOnRequestId ?? delivery.messageId);
@@ -343,7 +343,7 @@ index 3b7afd5c..69341351 100644
          ? delivery.status
          : null;
      if (!delivery || !outcome || request?.sender.kind !== "agent" || request.channelId) return [];
-@@ -4609,13 +4732,15 @@ export class MailboxStore {
+@@ -4661,13 +4784,15 @@ export class MailboxStore {
                workEvidence
                  ? `Result: OpenBot note, not written by this teammate: the teammate's turn failed after it did work, before the teammate sent a result. Part of the work can be done. ${reason}`
                  : outcome === "failed"
@@ -364,7 +364,7 @@ index 3b7afd5c..69341351 100644
                workEvidence
                  ? `Unblock: ${workEvidence.unblock}`
                  : outcome === "failed" && blocked
-@@ -4623,9 +4748,9 @@ export class MailboxStore {
+@@ -4675,9 +4800,9 @@ export class MailboxStore {
                    : outcome === "failed" && temporary
                      ? "Unblock: The failure can be temporary. Send the request again one time if you still need the result. If it fails again, tell the user."
                      : outcome === "failed"
@@ -375,7 +375,7 @@ index 3b7afd5c..69341351 100644
                          : steered
                            ? "Unblock: Send the request again if you still need the result."
                            : "Unblock: Check what the teammate already did, then send the request again if you still need the result.",
-@@ -4633,9 +4758,13 @@ export class MailboxStore {
+@@ -4685,9 +4810,13 @@ export class MailboxStore {
        replyToMessageId: request.id,
        ...(taskId ? { taskId } : {}),
        ...(senderTaskId ? { senderTaskId } : {}),
@@ -390,7 +390,7 @@ index 3b7afd5c..69341351 100644
      return [requesterId];
    }, Effect.uninterruptible).bind(this);
  
-@@ -5161,10 +5290,9 @@ export class MailboxStore {
+@@ -5213,10 +5342,9 @@ export class MailboxStore {
      const delivery = this.#deliveryById(deliveryId);
      if (!delivery) return false;
      const request = this.#messagesById().get(delivery.messageId);

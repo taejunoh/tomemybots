@@ -4,7 +4,7 @@ The team materials outside this directory retain their MIT license. The OpenBot 
 
 ## Scope
 
-The patch set targets OpenBot 0.98.0 at commit [`10a08d151cc98d05612c563f514c856917c31a94`](https://github.com/openbot-hub/openbot/tree/10a08d151cc98d05612c563f514c856917c31a94). Patch context can contain upstream source. The [license](LICENSE) and [attributions](NOTICE) are unchanged copies of the [upstream LICENSE](https://github.com/openbot-hub/openbot/blob/10a08d151cc98d05612c563f514c856917c31a94/LICENSE) and [upstream NOTICE](https://github.com/openbot-hub/openbot/blob/10a08d151cc98d05612c563f514c856917c31a94/NOTICE). The latter describes upstream components, including optional runtimes that have their own vendor terms.
+The patch set targets OpenBot 0.98.1 at commit [`1965d95f88ef7f734eebad4b3f8a8f84713027f1`](https://github.com/openbot-hub/openbot/tree/1965d95f88ef7f734eebad4b3f8a8f84713027f1). Patch context can contain upstream source. The [license](LICENSE) and [attributions](NOTICE) are unchanged copies of the [upstream LICENSE](https://github.com/openbot-hub/openbot/blob/1965d95f88ef7f734eebad4b3f8a8f84713027f1/LICENSE) and [upstream NOTICE](https://github.com/openbot-hub/openbot/blob/1965d95f88ef7f734eebad4b3f8a8f84713027f1/NOTICE). The latter describes upstream components, including optional runtimes that have their own vendor terms.
 
 ## Use and distribution
 
@@ -19,6 +19,6 @@ Required Notice: For a commercial license, contact licenses@openbot.run.
 
 ## Commercial or uncertain use
 
-[OpenBot’s licensing guidance](https://github.com/openbot-hub/openbot/tree/10a08d151cc98d05612c563f514c856917c31a94#license-and-attribution) requires a separate license for commercial use. A free download or a private deployment alone does not establish a noncommercial purpose. For commercial development, paid services or redistribution in a business context, confirm rights for the intended use, modifications and distribution with [OpenBot](mailto:licenses@openbot.run) and the relevant patch authors before proceeding. An OpenBot subscription alone does not establish rights to independent contributions.
+[OpenBot’s licensing guidance](https://github.com/openbot-hub/openbot/tree/1965d95f88ef7f734eebad4b3f8a8f84713027f1#license-and-attribution) requires a separate license for commercial use. A free download or a private deployment alone does not establish a noncommercial purpose. For commercial development, paid services or redistribution in a business context, confirm rights for the intended use, modifications and distribution with [OpenBot](mailto:licenses@openbot.run) and the relevant patch authors before proceeding. An OpenBot subscription alone does not establish rights to independent contributions.
 
 This guide summarizes the published terms. It makes no determination about any specific project or commercial agreement.

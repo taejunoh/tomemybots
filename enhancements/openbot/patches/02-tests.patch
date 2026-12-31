@@ -1,5 +1,5 @@
 diff --git a/scripts/plan-continuation-e2e.ts b/scripts/plan-continuation-e2e.ts
-index 47d49b6c..b44a3eaa 100644
+index e51846db..2c4baa69 100644
 --- a/scripts/plan-continuation-e2e.ts
 +++ b/scripts/plan-continuation-e2e.ts
 @@ -33,12 +33,29 @@ import { readJsonLines } from "./complete-lines";
@@ -506,7 +506,7 @@ index 47d49b6c..b44a3eaa 100644
      return turns
        .slice(first)
        .filter((turn) => turn.threadId === turns[first]?.threadId)
-@@ -8175,13 +8566,23 @@ try {
+@@ -8178,13 +8569,23 @@ try {
        arguments: { orderId, note: "leave at the door ".repeat(60) },
        ...outcome,
      });
@@ -533,7 +533,7 @@ index 47d49b6c..b44a3eaa 100644
        { namespace: "shop", tool: "sign_in", arguments: { user: "ada", password: "plum-tree-42" }, error: "Refused." },
      ]);
      assert.deepEqual(secret.steps, [
-@@ -9295,8 +9696,9 @@ try {
+@@ -9298,8 +9699,9 @@ try {
      await runCauseEffect(current.service.deleteAgent(agent.id));
      return { shown: shown.length };
    });

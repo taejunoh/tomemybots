@@ -1,12 +1,21 @@
 # ToMeMyBots release notes
 
-## ToMeMyBots v0.5.1 — OpenBot 0.98.0 compatibility
+## ToMeMyBots v0.5.2 — OpenBot 0.98.1 compatibility
+
+- Keep the model and account of a delegated task distinct from the defaults of its owner. The host selects the model for the thread’s finish check.
+- Reuse the native Codex startup and Claude instruction refresh fixes. The [optional patches](enhancements/openbot/README.md) target OpenBot 0.98.1 and still cover unanswered direct requests, interrupted work and a repeated assignment across turns.
+
+### Upgrade an existing team
+
+[Keep your existing team](QUICKSTART.md#update-an-existing-team). Verify `tomemybots-0.5.2.zip` with `tomemybots-0.5.2.zip.sha256` and the [inventory of 57 files](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent). No new provider, permission or paid plan is required. The kit does not update the desktop app.
+
+## Historical release · ToMeMyBots v0.5.1 — OpenBot 0.98.0 compatibility
 
 - Choose [one delegation route](OPERATING-GUIDE.md#choose-one-delegation-route) for each assignment. Keep named owners for implementation, approvals and independent QA. Use an authorized model for a bounded second opinion only.
 - Reconcile queued work and separate threads before replacing a task. Keep existing subscriptions, role assignments and review limits.
 - The [maintainer patches](enhancements/openbot/README.md) use the 0.98.0 mailbox indexes. The patches preserve native usage-limit recovery and wait for unanswered direct requests. The kit does not install host code.
 
-### Upgrade an existing team
+### Previous team upgrade to v0.5.1
 
 [Upgrade an existing team](QUICKSTART.md#update-an-existing-team). Verify `tomemybots-0.5.1.zip` with `tomemybots-0.5.1.zip.sha256` and the [inventory of 57 files](QUICKSTART.md#acquisition-instructions-for-the-bootstrap-agent).
 
